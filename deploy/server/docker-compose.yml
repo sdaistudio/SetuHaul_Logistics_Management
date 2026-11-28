@@ -51,7 +51,7 @@ services:
   # and CloudWatch EMF (metrics). Off unless the "otel" profile is on. Uses the instance role for AWS credentials
   # (create_role.sh grants xray:PutTraceSegments and logs:PutLogEvents on /setuhaul/otel/*).
   otel-collector:
-    image: public.ecr.aws/aws-observability/aws-otel-collector:v0.45.0   # multi-arch (arm64); pin, bump deliberately
+    image: public.ecr.aws/aws-observability/aws-otel-collector:v0.49.0   # multi-arch (arm64); pin, bump deliberately
     profiles: ["otel"]
     restart: unless-stopped
     command: ["--config=/etc/otel/config.yaml"]
