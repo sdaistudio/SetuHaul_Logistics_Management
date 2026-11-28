@@ -13,3 +13,9 @@ fakeredis==2.40.0         # tests only
 twilio==9.13.0            # channels/twilio_wa.py: REST client, RequestValidator (signature check)
 PyYAML==6.0.3             # templates.py: templates/twilio_templates.yaml
 boto3==1.44.7             # llm.py AgentCoreFallback (READER=agentcore): invoke_agent_runtime
+# OpenTelemetry (setuhaul/telemetry.py): off unless OTEL_ENABLED=true or OTEL_EXPORTER_OTLP_ENDPOINT is set
+opentelemetry-sdk==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.2
+opentelemetry-instrumentation-fastapi==0.66b2
+opentelemetry-instrumentation-redis==0.66b2
+opentelemetry-sdk-extension-aws==2.1.0   # AwsXRayIdGenerator, for AWS X-Ray (OTEL_PYTHON_ID_GENERATOR=xray)

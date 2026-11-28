@@ -13,7 +13,11 @@ PREV_TAG="$(cat "$SETUHAUL_HOME/APP_TAG" 2>/dev/null || true)"
 [ "${1:-}" = "--no-pull" ] || git pull --ff-only origin "$BRANCH"
 NEW_TAG="$(git rev-parse --short=12 HEAD)"
 
-write_compose_env() { printf 'APP_TAG=%s\nDOMAIN=%s\nSETUHAUL_HOME=%s\n' "$1" "$(envval DOMAIN)" "$SETUHAUL_HOME" > "$SETUHAUL_HOME/compose.env"; }
+write_compose_env() {
+  local profiles=""; [ "$(envval OTEL_COLLECTOR)" = adot ] && profiles=otel     # optional ADOT collector
+  printf 'APP_TAG=%s\nDOMAIN=%s\nSETUHAUL_HOME=%s\nCOMPOSE_PROFILES=%s\nAWS_REGION=%s\n' \
+    "$1" "$(envval DOMAIN)" "$SETUHAUL_HOME" "$profiles" "$(envval AWS_REGION)" > "$SETUHAUL_HOME/compose.env"
+}
 
 echo "== build setuhaul-app:$NEW_TAG"
 docker image inspect "setuhaul-app:$NEW_TAG" >/dev/null 2>&1 || docker build -f deploy/server/Dockerfile -t "setuhaul-app:$NEW_TAG" .

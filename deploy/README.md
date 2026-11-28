@@ -208,7 +208,7 @@ If certificate issuance fails (Let's Encrypt limits certificates per domain, and
 | Edge limits | 256 KB request body cap; read/write/idle timeouts | `Caddyfile` |
 | Twilio | Every webhook signature checked before any processing; the exact public URL is enforced | app + `load-env.sh` |
 | Secrets | SSM SecureString; `.env` is root-only (600); never printed; values typed hidden | `put_secrets.sh`, `load-env.sh` |
-| Containers | App runs as uid 10001 with a **read-only filesystem**, all Linux capabilities dropped and `no-new-privileges`; memory caps on all three containers | `docker-compose.yml`, `Dockerfile` |
+| Containers | App runs as uid 10001 with a **read-only filesystem**, all Linux capabilities dropped and `no-new-privileges`; memory caps on every container | `docker-compose.yml`, `Dockerfile` |
 | Disk | Docker logs rotate (10 MB × 3 per container); journald capped at 200 MB | `bootstrap.sh` |
 | Patching | `dnf-automatic` applies security updates daily. **Reboot monthly by hand**: `sudo reboot`, then `reset-demo.sh` | `bootstrap.sh` |
 | Recovery | Docker restarts crashed containers; the **watchdog** restarts a hung app after 3 failed `/readyz` checks; the CloudWatch alarm recovers the instance on hardware failure; Docker `live-restore` keeps containers running through a Docker update | `watchdog.sh`, `create_alarm_and_budget.sh` |
@@ -216,7 +216,38 @@ If certificate issuance fails (Let's Encrypt limits certificates per domain, and
 | Data | Nightly integrity-checked backup to S3 (30 days); `healthcheck.sh` warns if the last backup is older than 26 h; restore procedure tested | `backup.sh`, `restore-check.sh` |
 | Cost | Budget emails at \$8 / \$10; `teardown.sh` releases the Elastic IP | `create_alarm_and_budget.sh`, `teardown.sh` |
 
-What "production-ready" does **not** mean here: one machine in one availability zone, SQLite, no high availability, and logs only on the box. The production design for real pilot volume is the managed-Postgres path in the project documents.
+What "production-ready" does **not** mean here: one machine in one availability zone, SQLite, no high availability, and logs only on the box (traces and metrics can leave it: see OpenTelemetry below). The production design for real pilot volume is the managed-Postgres path in the project documents.
+
+## Observability with OpenTelemetry (optional, off by default)
+
+The app is instrumented with OpenTelemetry (`prototype/setuhaul/telemetry.py`). It does nothing until you switch it on, so the default deploy is unchanged.
+
+| Signal | What you get |
+|---|---|
+| Traces | One `driver_turn` span per WhatsApp message, with a child span per graph step (`node.read`, `node.decide`, …), plus `capacity.commit` (the booking), `outbox.drain` (the reply send), `llm.read`, `voice.hear` / `voice.speak`, every HTTP request (health checks excluded) and every Redis call |
+| Metrics | `setuhaul.turns`, `setuhaul.bookings`, `setuhaul.escalations`, `setuhaul.outbox.sends` (counters) and `setuhaul.turn.duration` (milliseconds) |
+| Logs | Every app log line ends with `trace_id=… span_id=…`, so a log line leads straight to its trace. Each conversation trace also stores `otel_trace_id` |
+| Privacy | Message text is never recorded, only its length; phone numbers are masked the same way as in the trace view |
+
+**Turn it on and ship to AWS X-Ray and CloudWatch:**
+
+1. Re-run `deploy/aws/create_role.sh`. The role gains X-Ray write access and log writes limited to `/setuhaul/otel/*`.
+2. In `/opt/setuhaul/settings.env`, set:
+   ```
+   OTEL_ENABLED=true
+   OTEL_COLLECTOR=adot
+   OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+   OTEL_PYTHON_ID_GENERATOR=xray
+   AWS_REGION=ap-southeast-2
+   ```
+3. Run `sudo …/load-env.sh && sudo …/update.sh --no-pull`. This starts a fourth container, the AWS Distro for OpenTelemetry collector (compose profile `otel`, 128 MiB cap, not published on the host). The collector sends traces to X-Ray and metrics to CloudWatch (namespace `SetuHaul`).
+4. Open CloudWatch → X-Ray traces. You can search by `setuhaul.outcome` (for example `ESCALATED`) or `setuhaul.tags` (for example `safety`).
+
+Other notes:
+- **Memory.** With the collector the caps add up to about 864 MiB, which fits within the 1 GiB of RAM plus 2 GiB of swap. Leave the collector off on the smallest box if the demo feels slow.
+- **Cost.** At demo volume, X-Ray and CloudWatch should stay at or near zero. Check both services' pricing before running at pilot volume. `OTEL_TRACES_SAMPLER_ARG=0.1` keeps 10% of traces.
+- **Other backends.** Leave `OTEL_COLLECTOR` blank and point `OTEL_EXPORTER_OTLP_ENDPOINT` at the backend's OTLP/HTTP endpoint. This works for Grafana Cloud, Honeycomb, Jaeger and others.
+- **Locally.** `OTEL_ENABLED=true OTEL_TRACES_EXPORTER=console` prints spans to the terminal.
 
 Logs: `/var/log/setuhaul-bootstrap.log`, `/var/log/setuhaul-backup.log`, `/var/log/setuhaul-watchdog.log`, and `sudo docker compose … logs app`.
 

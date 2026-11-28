@@ -1,6 +1,7 @@
 # SetuHaul demo stack for ONE t4g.micro (1 GiB RAM + 2 GiB swap). Memory caps add up to ~740 MiB.
 # Started by update.sh with:  docker compose --env-file $SETUHAUL_HOME/compose.env -f deploy/server/docker-compose.yml up -d
-# compose.env holds only non-secrets (APP_TAG, DOMAIN, SETUHAUL_HOME); secrets are in $SETUHAUL_HOME/.env (chmod 600), app only.
+# Optional: COMPOSE_PROFILES=otel (set by update.sh when OTEL_COLLECTOR=adot) adds the ADOT collector (+128 MiB).
+# compose.env holds only non-secrets (APP_TAG, DOMAIN, SETUHAUL_HOME, COMPOSE_PROFILES); secrets are in $SETUHAUL_HOME/.env (chmod 600), app only.
 name: setuhaul
 
 services:
@@ -44,4 +45,21 @@ services:
     volumes:
       - ${SETUHAUL_HOME:-/opt/setuhaul}/redis:/data
     mem_limit: 96m
+    security_opt: ["no-new-privileges:true"]
+
+  # Optional OpenTelemetry collector (AWS Distro for OpenTelemetry): app -> OTLP/HTTP :4318 -> AWS X-Ray (traces)
+  # and CloudWatch EMF (metrics). Off unless the "otel" profile is on. Uses the instance role for AWS credentials
+  # (create_role.sh grants xray:PutTraceSegments and logs:PutLogEvents on /setuhaul/otel/*).
+  otel-collector:
+    image: public.ecr.aws/aws-observability/aws-otel-collector:v0.45.0   # multi-arch (arm64); pin, bump deliberately
+    profiles: ["otel"]
+    restart: unless-stopped
+    command: ["--config=/etc/otel/config.yaml"]
+    environment:
+      AWS_REGION: ${AWS_REGION:-ap-southeast-2}
+    volumes:
+      - ./otel-collector.yaml:/etc/otel/config.yaml:ro
+    expose: ["4318"]                    # reachable only inside the compose network, never published on the host
+    mem_limit: 128m
+    read_only: true
     security_opt: ["no-new-privileges:true"]
