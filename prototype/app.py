@@ -67,6 +67,7 @@ from setuhaul.clock import IST, ts, iso, ampm, add, Clock
 from setuhaul.inbound import ChannelService
 from setuhaul.settings import Settings
 from setuhaul.tracing import mask
+from setuhaul import telemetry as TL
 from setuhaul.graph import run_turn
 from setuhaul.llm import make_fallback
 from setuhaul.voice import make_voice, load_audio
@@ -124,6 +125,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="SetuHaul driver-exception service", lifespan=lifespan)
+TL.setup(app)                              # OpenTelemetry: a no-op unless OTEL_ENABLED=true or OTEL_EXPORTER_OTLP_ENDPOINT is set
 
 
 def _con():

@@ -15,6 +15,7 @@ Message formats
 With no ANTHROPIC_API_KEY, or without langchain-anthropic installed, make_fallback()
 returns None and the workflow asks the driver a clarifying question instead.
 """
+from . import telemetry as TL
 import hashlib
 import json
 import logging
@@ -116,6 +117,7 @@ class HaikuFallback:
         self.reader = llm.with_structured_output(SCHEMA)        # no tools are bound, ever
         self.model = model
 
+    @TL.traced("llm.read")
     def __call__(self, text, as_of, history):
         try:
             raw = self.reader.invoke(to_langchain(history, text))
@@ -175,6 +177,7 @@ class AgentCoreFallback:
         return {"contract_version": CONTRACT_VERSION, "text": text[:MAX_TEXT_CHARS],
                 "history": trim_history(history), "as_of": as_of.isoformat()}
 
+    @TL.traced("llm.read")
     def __call__(self, text, as_of, history, driver_key=None):
         try:
             resp = self.client.invoke_agent_runtime(

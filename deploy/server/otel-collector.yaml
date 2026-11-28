@@ -1,0 +1,39 @@
+# ADOT collector config for the optional "otel" compose profile.
+# In:  OTLP over HTTP on :4318 from the app (OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318).
+# Out: traces -> AWS X-Ray, metrics -> CloudWatch (EMF, namespace SetuHaul). Credentials come from the instance role.
+extensions:
+  health_check: {}
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:            # stays well under the container's 128 MiB cap
+    check_interval: 1s
+    limit_mib: 100
+    spike_limit_mib: 20
+  batch:
+    timeout: 5s
+
+exporters:
+  awsxray:
+    indexed_attributes: [setuhaul.outcome, setuhaul.tags]
+  awsemf:
+    namespace: SetuHaul
+    log_group_name: /setuhaul/otel/metrics
+    dimension_rollup_option: NoDimensionRollup
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [awsxray]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [awsemf]
