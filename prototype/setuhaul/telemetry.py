@@ -40,6 +40,11 @@ def enabled():
     return os.environ.get("OTEL_ENABLED", "").lower() == "true" or bool(os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT"))
 
 
+def active():
+    """True once setup() has started telemetry in this process."""
+    return _STATE["tracer"] is not None
+
+
 def setup(app=None, service_name=None, span_exporter=None, metric_reader=None):
     """Start OpenTelemetry once per process. Returns True if it is running.
 
@@ -92,6 +97,9 @@ def setup(app=None, service_name=None, span_exporter=None, metric_reader=None):
         "escalations": m.create_counter("setuhaul.escalations", description="Turns handed to a person"),
         "sends": m.create_counter("setuhaul.outbox.sends", description="Outbound WhatsApp sends by result"),
         "turn_ms": m.create_histogram("setuhaul.turn.duration", unit="ms", description="Time to decide one driver turn"),
+        "eval_checks": m.create_counter("setuhaul.eval.checks", description="Live eval checks by layer and verdict (and check, if EVALS_METRIC_CHECKS=true)"),
+        "dep_calls": m.create_counter("setuhaul.dependency.calls", description="Calls to outside services by dependency and result"),
+        "dep_ms": m.create_histogram("setuhaul.dependency.duration", unit="ms", description="Time spent in an outside service"),
     }
     _instrument_libraries()
     if app is not None:
@@ -189,6 +197,8 @@ def span(name, **attrs):
         yield None
         return
     with tracer.start_as_current_span(name) as sp:
+        from .evals import span_category
+        sp.set_attribute("setuhaul.eval.category", span_category(name))
         for k, v in attrs.items():
             if v is not None:
                 sp.set_attribute(k if "." in k else "setuhaul." + k, _clean(v))
@@ -208,10 +218,53 @@ def traced(name):
         def wrapper(*a, **kw):
             if _STATE["tracer"] is None:
                 return fn(*a, **kw)
-            with span(name):
-                return fn(*a, **kw)
+            from .evals import span_category
+            dep = span_category(name) == "dependency"
+            t0, result = time.perf_counter(), "ok"
+            try:
+                with span(name):
+                    return fn(*a, **kw)
+            except Exception:
+                result = "error"
+                raise
+            finally:
+                if dep:
+                    record_dependency(name, result, (time.perf_counter() - t0) * 1000)
         return wrapper
     return deco
+
+
+def record_dependency(name, result, ms):
+    """One call to an outside service: counted by result (ok, error, timeout, fallback) and timed."""
+    count("dep_calls", dependency=name, result=result)
+    inst = _STATE["instruments"].get("dep_ms")
+    if inst is not None:
+        inst.record(ms, {"dependency": name, "result": result})
+
+
+def record_checks(sp, checks):
+    """Live evals for one turn: a counter per check verdict, layer scores on the turn span, and a
+    span event for each failure (layer, check, first bad step, evidence) so the trace explains itself."""
+    if _STATE["tracer"] is None or not checks:
+        return
+    by = {}
+    # Metric dimensions stay small on purpose: CloudWatch bills every dimension combination as its own
+    # metric, so by default it is layer x verdict (at most 15). Check names ride on the span events, where
+    # they cost nothing extra. EVALS_METRIC_CHECKS=true adds the check name as a dimension (~35 checks x 3).
+    per_check = os.environ.get("EVALS_METRIC_CHECKS", "").lower() == "true"
+    for c in checks:
+        count("eval_checks", layer=c["category"], verdict=c["verdict"], **({"check": c["check"]} if per_check else {}))
+        b = by.setdefault(c["category"], [0, 0])
+        if c["ok"] is not None:
+            b[0] += c["ok"] is True
+            b[1] += 1
+        if c["ok"] is False and sp is not None:
+            sp.add_event("eval.fail", {"setuhaul.eval.layer": c["category"], "setuhaul.eval.check": c["check"],
+                                       "setuhaul.eval.step": -1 if c["step"] is None else int(c["step"]),
+                                       "setuhaul.eval.evidence": _clean(c["detail"] or "")})
+    failed = sorted({c["category"] for c in checks if c["ok"] is False})
+    set_attrs(sp, **{f"setuhaul.eval.{k}.score": round(p / n, 3) for k, (p, n) in by.items() if n},
+              **{"setuhaul.eval.failed_layers": failed or ["none"], "setuhaul.eval.pass": not failed})
 
 
 def set_attrs(sp, **attrs):

@@ -3,7 +3,7 @@
   const PAGES=[
     ['index.html','Home'],['brief.html','Brief Coverage'],['flow.html','Flow & Architecture'],['driver.html','Driver Messages'],['coordinator.html','Day Board'],
     ['handoffs.html','Hand-offs'],['planner.html','Planner'],['insights.html','Data Insights'],
-    ['integrity.html','Integrity'],['mvp2.html','MVP2 · GPS Tower']
+    ['integrity.html','Integrity'],['evals.html','Evals'],['mvp2.html','MVP2 · GPS Tower']
   ];
   const LOGO=`<svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#DB7E00"/>
     <path d="M6 26c4-9 10-13 14-13s10 4 14 13" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
