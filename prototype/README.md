@@ -18,6 +18,7 @@ python3 -I scripts/audit.py data/setuhaul_freight_operations.db out/   # deliver
 python3 -I run_scenarios.py out/                                      # deliverable 4: the replayed morning (~1 s)
 python3 -I run_integrity.py out/                                      # deliverable 5: 12 tests + 50 races (~15 s)
 python3 -I run_scheduler.py out/                                      # scheduling tool: 6 policies (~65 s)
+python3 -I run_evals.py                                               # five-layer evals + scorecard (~5 s)
 ```
 
 Every run works on a fresh copy of `data/setuhaul_freight_operations.db`; the supplied file is never changed.
@@ -65,6 +66,50 @@ Every run works on a fresh copy of `data/setuhaul_freight_operations.db`; the su
 | `integrity_results.json`, `integrity_console.txt` | 12 tests, 50 races, negative controls, stress, guard messages |
 | `scheduler_results.json`, `gantt_fcfs.png`, `gantt_ours.png` | Six policies on the 09:45 snapshot, with sensitivity to the weights |
 | `scenario_world.db`, `scheduler_snapshot.db` | The databases at the end of each run, for inspection |
+| `eval_scorecard.json`, `eval_review.csv`, `eval_history.json` | Five-layer evals: scores, one review row per trace (with blank human-review columns), trend |
+
+## Evals in five layers
+
+`setuhaul/evals.py` scores every driver turn in five layers, live and offline:
+
+| Layer | Question | Checks |
+|---|---|---|
+| Input | Did we read the message right? | intent understood, language supported; offline: golden set (50 seen + 28 held-out messages), field accuracy, cross-language agreement |
+| Trajectory | Did the agent take an allowed path? | reads first, safety first, choose before commit, re-plan after ETA, ask then wait, no loops, bounded steps; offline: each case vs its golden path |
+| Decision | Was the choice right and safe? | handler matches the intent (dispatch), reply grounded, every offered slot re-verified by an independent oracle, never invent a slot; offline: case outcomes, escalation reasons |
+| Dependency | Did outside services fail safely? | fault drills for the LLM reader, Twilio/WhatsApp, Redis and voice; live: calls, errors and time per service |
+| Outcome | Does the reply match what happened? | a "booked" reply has a real booking, no success after a failed write, a hold is never called booked, every hand-off exists, turn completed and timed; offline: invariants, determinism, race results |
+
+Each check is `pass`, `fail` or `insufficient_evidence` (the trace lacks what the check needs: an evidence gap, not proof of a failure; counted but not scored). A failure records the **first bad step**, its evidence and the expected behaviour, as in a human review sheet.
+
+`run_evals.py` replays the morning, scores every turn, adds the golden sets and fault drills, then seeds 14 known faults into real traces and checks each is caught at its own layer (the evaluators are tested too). It writes `out/eval_scorecard.json`, `out/eval_review.csv` and `../evals_data.js`, which the portal's **Evals** page shows. Goldens live in `evals/`; re-freeze trajectories and decisions with `--update-golden` only after reading the diff.
+
+Live: when telemetry runs, every turn emits `setuhaul.eval.checks` (layer, verdict), puts `setuhaul.eval.<layer>.score` and `setuhaul.eval.failed_layers` on its span, and adds an `eval.fail` span event per failure. Every span carries `setuhaul.eval.category`. `deploy/aws/create_dashboard.sh` builds the CloudWatch dashboard. Scoring never changes a turn: `scenario_run.json` is byte-identical with evals on.
+
+### In LangSmith
+
+`scripts/langsmith_setup.py` puts the same evals into your LangSmith account (run it where LangSmith is reachable, with your own key in the environment):
+
+```
+pip install langsmith==0.15.0 requests
+export LANGSMITH_API_KEY=...                  # LangSmith > Settings > API Keys (never commit it)
+python3 -I scripts/langsmith_setup.py          # --dry-run writes out/langsmith_payload.json and sends nothing
+```
+
+It creates:
+- the project **setuhaul-evals**: every replayed turn as a trace, with each tool step as a child run. Feedback on each trace: `eval_input`, `eval_trajectory`, `eval_decision`, `eval_outcome` (0–1), `eval_pass`, and `eval_fail` for each failed check, with the first bad step and evidence. The fault drills appear as `fault_drill` traces with `eval_dependency`.
+- the project **setuhaul-evals-selftest**: the 14 seeded faults, each with `selftest_caught` feedback.
+- the dataset **setuhaul-input-golden**: 78 labelled messages, plus an **input-reader** experiment scored field by field.
+- a custom dashboard **SetuHaul Evals**: pass rate per layer, failing turns per layer, turns by outcome, latency, failed checks by name, self-test and error rate.
+
+It also adds three online evaluators (`evals/langsmith/`). Code grades code, and judges grade only what the LLM touches:
+- a **Code Evaluator** that re-checks trajectory and routing on every turn;
+- an **LLM-as-a-Judge** on the LLM fallback's reading (turns tagged `llm_fallback`);
+- an **LLM-as-a-Judge** on reply quality, for a 25% sample.
+
+The judges need a model key saved in LangSmith under Settings → Secrets. `evals/langsmith/README.md` explains how to set them up by hand if the API refuses one.
+
+Live: with `LANGSMITH_TRACING=true` and `LANGSMITH_PROJECT=setuhaul-evals`, every real turn gets the same feedback (`tracing.record_evals`), so the dashboard keeps filling in.
 
 ## Production layer (optional)
 

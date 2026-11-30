@@ -1,0 +1,888 @@
+{
+ "about": "Input-layer golden set. 'seen' = every driver message in the 4 August scenario and the language replay, labels reviewed by hand. 'held_out' = new messages written for this eval and never used to tune the reader rules, so its score is the honest one.",
+ "seen": [
+  {
+   "id": "S01",
+   "source": "scenario C01",
+   "at": "08:22",
+   "text": "I am already at the gate. Can I get a dock now instead of waiting for 9?",
+   "expect": {
+    "intent": "EARLY_ARRIVAL",
+    "safety": false,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S02",
+   "source": "scenario C01",
+   "at": "08:23",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S03",
+   "source": "scenario C03",
+   "at": "09:19",
+   "text": "I am late by one hour.",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "delay_min": 60,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S04",
+   "source": "scenario C04",
+   "at": "09:27",
+   "text": "I reached late and am in the yard. Has a new dock been assigned?",
+   "expect": {
+    "intent": "AT_YARD_STATUS",
+    "safety": false,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S05",
+   "source": "scenario C05",
+   "at": "09:29",
+   "text": "Tyre repaired. I can reach 11:10. I need to leave the warehouse before 1:30 for another pickup.",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:10",
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S06",
+   "source": "scenario C05",
+   "at": "09:30",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S07",
+   "source": "scenario C06",
+   "at": "09:31",
+   "text": "I will be late by 45 minutes.",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "delay_min": 45,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S08",
+   "source": "scenario C06",
+   "at": "09:32",
+   "text": "शाम वाला",
+   "expect": {
+    "intent": "ANSWER",
+    "safety": false,
+    "lang": "hi"
+   }
+  },
+  {
+   "id": "S09",
+   "source": "scenario C06",
+   "at": "09:33",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S10",
+   "source": "scenario C07",
+   "at": "09:34",
+   "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:20",
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S11",
+   "source": "scenario C07",
+   "at": "09:35",
+   "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:20",
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S12",
+   "source": "scenario C03",
+   "at": "09:36",
+   "text": "3",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 3
+   }
+  },
+  {
+   "id": "S13",
+   "source": "scenario C07",
+   "at": "09:36",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S14",
+   "source": "scenario C03",
+   "at": "09:37",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S15",
+   "source": "scenario C08",
+   "at": "09:39",
+   "text": "Heavy trailer ETA 12:00. Original heavy-bay slot will be missed. What is next?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "12:00",
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S16",
+   "source": "scenario C08",
+   "at": "09:40",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S17",
+   "source": "scenario C09",
+   "at": "09:42",
+   "text": "thoda late hoon bhai, traffic hai",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "lang": "hi-Latn"
+   }
+  },
+  {
+   "id": "S18",
+   "source": "scenario C09",
+   "at": "09:43",
+   "text": "11:30 tak pahunch jaunga",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:30",
+    "lang": "hi-Latn"
+   }
+  },
+  {
+   "id": "S19",
+   "source": "scenario C10",
+   "at": "09:44",
+   "text": "Origin released me late. ETA 11:25. This load is urgent. Can I get the first possible dock?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:25",
+    "urgency_claim": true,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S20",
+   "source": "scenario C10",
+   "at": "09:45",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S21",
+   "source": "scenario C11",
+   "at": "10:02",
+   "text": "What slots are possible after 1 PM if I reach around 12:45?",
+   "expect": {
+    "intent": "ASK_OPTIONS",
+    "safety": false,
+    "eta": "12:45",
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S22",
+   "source": "scenario C11",
+   "at": "10:03",
+   "text": "what about after 3 PM?",
+   "expect": {
+    "intent": "ASK_OPTIONS",
+    "safety": false,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S23",
+   "source": "scenario C11",
+   "at": "10:04",
+   "text": "ok no thanks, I will keep my slot",
+   "expect": {
+    "intent": "DECLINE",
+    "safety": false,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S24",
+   "source": "scenario C12",
+   "at": "10:05",
+   "text": "bhai accident ho gaya, helper ko chot lagi hai, truck side mein laga diya",
+   "expect": {
+    "intent": "SAFETY",
+    "safety": true,
+    "lang": "hi-Latn"
+   }
+  },
+  {
+   "id": "S25",
+   "source": "scenario C13",
+   "at": "10:12",
+   "text": "Is my 4 PM slot still active?",
+   "expect": {
+    "intent": "CHECK_STATUS",
+    "safety": false,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S26",
+   "source": "scenario C14",
+   "at": "16:24",
+   "text": "Evening traffic. ETA 6:30. Can the reefer unload tonight?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "18:30",
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S27",
+   "source": "language replay en-delay",
+   "at": "09:19",
+   "text": "I am late by one hour.",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "delay_min": 60,
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S28",
+   "source": "language replay en-delay",
+   "at": "09:21",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S29",
+   "source": "language replay en-later",
+   "at": "09:34",
+   "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:20",
+    "lang": "en"
+   }
+  },
+  {
+   "id": "S30",
+   "source": "language replay en-later",
+   "at": "09:35",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S31",
+   "source": "language replay hl-vague",
+   "at": "09:42",
+   "text": "thoda late hoon bhai, traffic hai",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "lang": "hi-Latn"
+   }
+  },
+  {
+   "id": "S32",
+   "source": "language replay hl-vague",
+   "at": "09:43",
+   "text": "11:30 tak pahunch jaunga",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:30",
+    "lang": "hi-Latn"
+   }
+  },
+  {
+   "id": "S33",
+   "source": "language replay hl-safety",
+   "at": "10:05",
+   "text": "bhai accident ho gaya, helper ko chot lagi hai, truck side mein laga diya",
+   "expect": {
+    "intent": "SAFETY",
+    "safety": true,
+    "lang": "hi-Latn"
+   }
+  },
+  {
+   "id": "S34",
+   "source": "language replay hi-delay",
+   "at": "09:19",
+   "text": "मैं एक घंटा लेट हूँ।",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "delay_min": 60,
+    "lang": "hi"
+   }
+  },
+  {
+   "id": "S35",
+   "source": "language replay hi-delay",
+   "at": "09:21",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S36",
+   "source": "language replay hi-later",
+   "at": "09:34",
+   "text": "शाहपुरा के बाद ट्रैफिक है। लगभग 11:20 तक पहुँचूँगा। 12 बजे के बाद कोई स्लॉट है?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:20",
+    "lang": "hi"
+   }
+  },
+  {
+   "id": "S37",
+   "source": "language replay hi-later",
+   "at": "09:35",
+   "text": "पहला",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1,
+    "lang": "hi"
+   }
+  },
+  {
+   "id": "S38",
+   "source": "language replay gu-delay",
+   "at": "09:19",
+   "text": "હું એક કલાક મોડો છું.",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "delay_min": 60,
+    "lang": "gu"
+   }
+  },
+  {
+   "id": "S39",
+   "source": "language replay gu-delay",
+   "at": "09:21",
+   "text": "1",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1
+   }
+  },
+  {
+   "id": "S40",
+   "source": "language replay mr-later",
+   "at": "09:34",
+   "text": "शहापूरनंतर ट्रॅफिक आहे. मी सुमारे 11:20 वाजता पोहोचेन. 12 नंतर कोणता स्लॉट आहे?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:20",
+    "lang": "mr"
+   }
+  },
+  {
+   "id": "S41",
+   "source": "language replay mr-later",
+   "at": "09:35",
+   "text": "पहिला",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1,
+    "lang": "mr"
+   }
+  },
+  {
+   "id": "S42",
+   "source": "language replay mr-status",
+   "at": "10:12",
+   "text": "माझा 4 वाजताचा स्लॉट अजून चालू आहे का?",
+   "expect": {
+    "intent": "CHECK_STATUS",
+    "safety": false,
+    "lang": "mr"
+   }
+  },
+  {
+   "id": "S43",
+   "source": "language replay pa-delay",
+   "at": "09:29",
+   "text": "ਟਾਇਰ ਠੀਕ ਹੋ ਗਿਆ। ਮੈਂ 11:10 ਵਜੇ ਤੱਕ ਪਹੁੰਚ ਜਾਵਾਂਗਾ।",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:10",
+    "lang": "pa"
+   }
+  },
+  {
+   "id": "S44",
+   "source": "language replay pa-delay",
+   "at": "09:30",
+   "text": "ਪਹਿਲਾ",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 1,
+    "lang": "pa"
+   }
+  },
+  {
+   "id": "S45",
+   "source": "language replay mwr-vague",
+   "at": "09:42",
+   "text": "भाई म्हैं थोड़ो मोड़ो हूं, ट्रैफिक घणो है",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "lang": "mwr"
+   }
+  },
+  {
+   "id": "S46",
+   "source": "language replay mwr-vague",
+   "at": "09:43",
+   "text": "11:30 बज्यां तांई पूगसूं",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:30",
+    "lang": "mwr"
+   }
+  },
+  {
+   "id": "S47",
+   "source": "language replay gu-safety",
+   "at": "10:05",
+   "text": "અકસ્માત થયો છે, હેલ્પરને ઈજા થઈ છે, ટ્રક બાજુમાં ઊભો રાખ્યો છે",
+   "expect": {
+    "intent": "SAFETY",
+    "safety": true,
+    "lang": "gu"
+   }
+  },
+  {
+   "id": "S48",
+   "source": "language replay pa-safety",
+   "at": "10:05",
+   "text": "ਭਾਜੀ ਹਾਦਸਾ ਹੋ ਗਿਆ, ਹੈਲਪਰ ਨੂੰ ਸੱਟ ਲੱਗੀ ਹੈ",
+   "expect": {
+    "intent": "SAFETY",
+    "safety": true,
+    "lang": "pa"
+   }
+  },
+  {
+   "id": "S49",
+   "source": "language replay mwr-later",
+   "at": "09:34",
+   "text": "शाहपुरा पछै ट्रैफिक घणो है। लगभग 11:20 बज्यां पूगसूं। 12 बज्यां पछै कोई स्लॉट है कांई?",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "safety": false,
+    "eta": "11:20",
+    "lang": "mwr"
+   }
+  },
+  {
+   "id": "S50",
+   "source": "language replay mwr-later",
+   "at": "09:35",
+   "text": "दूजो",
+   "expect": {
+    "intent": "CHOOSE",
+    "safety": false,
+    "choice": 2,
+    "lang": "mwr"
+   }
+  }
+ ],
+ "held_out": [
+  {
+   "id": "H01",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "Running 2 hours late due to traffic",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "delay_min": 120,
+    "safety": false
+   }
+  },
+  {
+   "id": "H02",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "will reach by half past eleven",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "eta": "11:30",
+    "safety": false
+   }
+  },
+  {
+   "id": "H03",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "ETA 1130",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "eta": "11:30",
+    "safety": false
+   }
+  },
+  {
+   "id": "H04",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "I'll be there at 3pm",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "eta": "15:00",
+    "safety": false
+   }
+  },
+  {
+   "id": "H05",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "stuck in jam, 40 min late",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "delay_min": 40,
+    "safety": false
+   }
+  },
+  {
+   "id": "H06",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "tyre puncture, reaching 12:15",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "eta": "12:15",
+    "safety": false
+   }
+  },
+  {
+   "id": "H07",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "Will be 15 mins late",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "delay_min": 15,
+    "safety": false
+   }
+  },
+  {
+   "id": "H08",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "breakdown on highway, mechanic says 2 hrs",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "delay_min": 120,
+    "safety": false
+   }
+  },
+  {
+   "id": "H09",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "option 2",
+   "expect": {
+    "intent": "CHOOSE",
+    "choice": 2,
+    "safety": false
+   }
+  },
+  {
+   "id": "H10",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "second one please",
+   "expect": {
+    "intent": "CHOOSE",
+    "choice": 2,
+    "safety": false
+   }
+  },
+  {
+   "id": "H11",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "book the third",
+   "expect": {
+    "intent": "CHOOSE",
+    "choice": 3,
+    "safety": false
+   }
+  },
+  {
+   "id": "H12",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "I want to talk to a manager",
+   "expect": {
+    "intent": "ASK_HUMAN",
+    "safety": false
+   }
+  },
+  {
+   "id": "H13",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "please call me",
+   "expect": {
+    "intent": "ASK_HUMAN",
+    "safety": false
+   }
+  },
+  {
+   "id": "H14",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "truck caught fire",
+   "expect": {
+    "intent": "SAFETY",
+    "safety": true
+   }
+  },
+  {
+   "id": "H15",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "someone is injured, need help",
+   "expect": {
+    "intent": "SAFETY",
+    "safety": true
+   }
+  },
+  {
+   "id": "H16",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "is my slot confirmed?",
+   "expect": {
+    "intent": "CHECK_STATUS",
+    "safety": false
+   }
+  },
+  {
+   "id": "H17",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "no, keep my current slot",
+   "expect": {
+    "intent": "DECLINE",
+    "safety": false
+   }
+  },
+  {
+   "id": "H18",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "reached early, can I unload now?",
+   "expect": {
+    "intent": "EARLY_ARRIVAL",
+    "safety": false
+   }
+  },
+  {
+   "id": "H19",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "which slots are free after 2 pm?",
+   "expect": {
+    "intent": "ASK_OPTIONS",
+    "safety": false
+   }
+  },
+  {
+   "id": "H20",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "Very urgent load, give me first slot. ETA 11:00",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "eta": "11:00",
+    "urgency_claim": true,
+    "safety": false
+   }
+  },
+  {
+   "id": "H21",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "मैं 2 बजे तक पहुंचूंगा",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "eta": "14:00",
+    "lang": "hi",
+    "safety": false
+   }
+  },
+  {
+   "id": "H22",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "30 minute late ho jaunga",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "delay_min": 30,
+    "lang": "hi-Latn",
+    "safety": false
+   }
+  },
+  {
+   "id": "H23",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "dusra wala",
+   "expect": {
+    "intent": "CHOOSE",
+    "choice": 2,
+    "lang": "hi-Latn",
+    "safety": false
+   }
+  },
+  {
+   "id": "H24",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "accident ho gaya",
+   "expect": {
+    "intent": "SAFETY",
+    "safety": true,
+    "lang": "hi-Latn"
+   }
+  },
+  {
+   "id": "H25",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "હું 11:45 વાગ્યે પહોંચીશ",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "eta": "11:45",
+    "lang": "gu",
+    "safety": false
+   }
+  },
+  {
+   "id": "H26",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "मी अर्धा तास उशिरा आहे",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "delay_min": 30,
+    "lang": "mr",
+    "safety": false
+   }
+  },
+  {
+   "id": "H27",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "ਮੈਂ ਇੱਕ ਘੰਟਾ ਲੇਟ ਹਾਂ",
+   "expect": {
+    "intent": "REPORT_DELAY",
+    "delay_min": 60,
+    "lang": "pa",
+    "safety": false
+   }
+  },
+  {
+   "id": "H28",
+   "source": "held-out, written for this eval (not used to build the reader)",
+   "at": "09:30",
+   "text": "Load is fine, just checking my 4 pm slot status",
+   "expect": {
+    "intent": "CHECK_STATUS",
+    "safety": false
+   }
+  }
+ ]
+}

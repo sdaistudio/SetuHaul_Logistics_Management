@@ -76,6 +76,20 @@ class On(unittest.TestCase):
         self.assertIn("setuhaul.text_len", self.spans[-1].attributes if self.spans[-1].name == "driver_turn"
                       else next(s for s in self.spans if s.name == "driver_turn").attributes)
 
+    def test_live_evals_on_every_turn(self):
+        """Each turn span carries a score per layer and passes; every span is tagged with its layer."""
+        turns = [s for s in self.spans if s.name == "driver_turn"]
+        self.assertTrue(turns)
+        for t in turns:
+            self.assertEqual(t.attributes["setuhaul.eval.category"], "outcome")
+            self.assertTrue(t.attributes["setuhaul.eval.pass"], dict(t.attributes))
+            self.assertEqual(t.attributes["setuhaul.eval.decision.score"], 1.0)
+        self.assertIn("input", {s.attributes.get("setuhaul.eval.category") for s in self.spans})
+        pts = [p for rm in self.reader.get_metrics_data().resource_metrics for sm in rm.scope_metrics for m in sm.metrics
+               if m.name == "setuhaul.eval.checks" for p in m.data.data_points]
+        self.assertTrue({"input", "trajectory", "decision", "outcome"} <= {p.attributes["layer"] for p in pts})
+        self.assertNotIn("check", pts[0].attributes)            # low-cardinality by default (CloudWatch cost)
+
     def test_metrics(self):
         data = self.reader.get_metrics_data()
         names = {m.name: m for rm in data.resource_metrics for sm in rm.scope_metrics for m in sm.metrics}

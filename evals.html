@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evals · SetuHaul - Logistic Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+:root{--pass:#0B8A78;--fail:#D9363E;--nev:#C27000}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.tile{cursor:pointer;text-align:left;font:inherit;color:inherit;transition:.2s}
+.tile:hover,.tile.on{border-color:var(--saffron)}
+.tile .ln{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:600;display:flex;justify-content:space-between}
+.tile .sc{font-family:var(--display);font-size:38px;font-weight:700;line-height:1.05;margin:8px 0 2px;letter-spacing:-.03em}
+.tile .q{font-size:12.5px;color:var(--muted);min-height:38px}
+.tile .cnt{display:flex;gap:10px;font-family:var(--mono);font-size:11.5px;margin-top:10px}
+.v{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11.5px;font-weight:600;white-space:nowrap}
+.v.pass{color:var(--pass)}.v.fail{color:var(--fail)}.v.nev{color:var(--nev)}
+.spark{display:block;margin-top:10px;width:100%;height:34px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.bar{display:flex;height:10px;border-radius:3px;overflow:hidden;gap:2px;min-width:90px;background:transparent}
+.bar i{display:block;height:100%}
+.bar i:first-child{border-radius:3px 0 0 3px}.bar i:last-child{border-radius:0 3px 3px 0}
+.hbar{height:10px;border-radius:0 4px 4px 0;background:var(--pass)}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.filters select{font:inherit;font-size:13px;padding:7px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel)}
+.path{display:flex;flex-wrap:wrap;gap:4px}
+.path span{font-family:var(--mono);font-size:10.5px;padding:2px 6px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)}
+.path span.miss{border-color:var(--fail);color:var(--fail);text-decoration:line-through}
+.path span.extra{border-color:var(--nev);color:var(--nev)}
+.dots{display:flex;gap:4px}
+.dots i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid var(--panel)}
+tr.row{cursor:pointer}
+.sec{margin-top:30px}
+.sec>h2{font-size:22px;margin-bottom:4px}.sec>p{margin:0 0 14px;color:var(--muted);max-width:900px;font-size:14px}
+code{font-family:var(--mono);font-size:12px;background:var(--panel2);padding:1px 5px;border-radius:5px}
+.tip{position:fixed;pointer-events:none;background:var(--text);color:#fff;font-size:12px;padding:7px 10px;border-radius:8px;z-index:200;opacity:0;transition:opacity .12s;max-width:340px}
+@media (max-width:1100px){.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+</style></head><body>
+<main class="wrap">
+<div class="page-head"><div><div class="eyebrow">● Evals · five layers</div><h1>Is every turn right, and where does it break?</h1>
+<p>Every driver turn is scored in five layers: <b>input</b> (read right?), <b>trajectory</b> (allowed path?), <b>decision</b> (right and safe choice?), <b>dependency</b> (outside services failed safely?) and <b>outcome</b> (does what we told the driver match the database?). Offline runs score the replayed 4 August morning against golden sets. Live turns emit the same checks as OpenTelemetry metrics.</p></div>
+<div class="meta" id="meta"></div></div>
+
+<div class="tiles" id="tiles"></div>
+
+<div class="sec"><h2>Checks by layer</h2><p>Each check, how often it passed, failed or lacked the evidence to grade. <span class="v nev">○ no evidence</span> is an evidence gap in the trace, not proof the agent failed, so it is counted but not scored.</p>
+<div class="card"><table class="t" id="checks"></table></div></div>
+
+<div class="sec"><h2>Trace review</h2><p>One row per driver turn: the steps it took, a dot per layer, and, if anything failed, the first bad step with its evidence. Click a row for every check. The same rows, with blank human-review columns, are in <a href="prototype/out/eval_review.csv">eval_review.csv</a>.</p>
+<div class="card"><div class="filters"><select id="fl"><option value="">All layers</option></select><select id="fv"><option value="">All verdicts</option><option value="fail">Failed</option><option value="pass">Passed</option></select><span class="muted" id="fc" style="font-size:12.5px"></span></div>
+<table class="t" id="traces"></table></div></div>
+
+<div class="two">
+<div class="sec" style="margin-top:14px"><h2>Input</h2><p>Field accuracy on the seen messages and on a held-out set written for this eval. The held-out score is the honest one.</p>
+<div class="card"><table class="t" id="fields"></table><div id="misses" style="margin-top:12px"></div></div></div>
+<div class="sec" style="margin-top:14px"><h2>Trajectory</h2><p>Each case's path against its reviewed golden path, turn by turn.</p>
+<div class="card"><table class="t" id="traj"></table></div></div>
+</div>
+
+<div class="two">
+<div class="sec" style="margin-top:14px"><h2>Decision</h2><p>Each case's end state against the expected one, plus the escalation reasons.</p>
+<div class="card"><table class="t" id="dec"></table></div></div>
+<div class="sec" style="margin-top:14px"><h2>Dependency</h2><p>Fault drills: each outside service fails or lies, and the turn must still end safely.</p>
+<div class="card"><table class="t" id="dep"></table></div></div>
+</div>
+
+<div class="two">
+<div class="sec" style="margin-top:14px"><h2>Outcome</h2><p>Reply against database, invariants, determinism and turn latency.</p>
+<div class="card"><div class="grid" style="grid-template-columns:repeat(3,1fr)" id="lat"></div><table class="t" id="out" style="margin-top:8px"></table></div></div>
+<div class="sec" style="margin-top:14px"><h2>Evaluator self-test</h2><p>Known faults seeded into real traces, one per failure type. Each must be caught by its own layer's evaluator, so the dashboard is tested too.</p>
+<div class="card"><table class="t" id="self"></table></div></div>
+</div>
+
+<div class="sec"><h2>Live monitoring</h2><p>With telemetry on (<code>OTEL_ENABLED=true</code>), every live WhatsApp turn runs the same per-turn checks and emits them. The CloudWatch dashboard <code>SetuHaul-Evals</code> (created by <code>deploy/aws/create_dashboard.sh</code>) plots them by layer.</p>
+<div class="card"><table class="t" id="live"></table></div></div>
+</main>
+<div class="tip" id="tip"></div>
+<script src="data.js"></script><script src="app.js"></script><script src="evals_data.js"></script>
+<script>
+const X=window.EVALS, L=['input','trajectory','decision','dependency','outcome'];
+const Q={input:'Did we read the message right?',trajectory:'Did the agent take an allowed path?',decision:'Was the choice right and safe?',dependency:'Did outside services fail safely?',outcome:'Does the reply match what happened?'};
+const pct=s=>s==null?'–':(s*100).toFixed(s===1?0:1)+'%';
+const V={pass:'<span class="v pass">✓ pass</span>',fail:'<span class="v fail">✕ fail</span>',insufficient_evidence:'<span class="v nev">○ no evidence</span>'};
+const tip=$('#tip');
+document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}
+  tip.innerHTML=t.dataset.tip;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-360)+'px';tip.style.top=(e.clientY+14)+'px'});
+
+// meta
+const st=X.selftest;
+$('#meta').innerHTML=`<span class="chip">run ${esc(X.run.at.replace('T',' ').replace('Z',' UTC'))}</span><span class="chip">commit ${esc(X.run.commit)}</span>
+ <span class="chip">${X.traces.length} traces · ${Object.values(X.layers).reduce((a,b)=>a+b.total,0)} checks</span>
+ <span class="chip ${st.caught===st.seeded?'ok':'crit'}">self-test ${st.caught}/${st.seeded} caught</span>`;
+
+// tiles + sparkline of score history (single series per tile: the title names it)
+function spark(layer){const h=X.history.filter(r=>r.scores[layer]!=null);if(h.length<2)return `<div class="dim" style="font-size:11px;margin-top:10px">trend appears after the next run</div>`;
+  const w=200,hh=34,ys=h.map(r=>r.scores[layer]),mn=Math.min(...ys,0.9),x=i=>i/(h.length-1)*(w-8)+4,y=v=>hh-4-(v-mn)/(1-mn||1)*(hh-8);
+  const pts=ys.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--text)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+   ${ys.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="7" fill="transparent" data-tip="${esc(h[i].at.slice(0,16).replace('T',' '))} · ${esc(h[i].commit)}<br><b>${pct(v)}</b>"/>`).join('')}</svg>`}
+let layerF='';
+function tiles(){$('#tiles').innerHTML=L.map(l=>{const s=X.layers[l],col=s.failed?'var(--fail)':'var(--text)';
+  return `<button class="card tile ${layerF===l?'on':''}" data-l="${l}"><div class="ln"><span>${l}</span>${s.failed?'<span class="v fail">✕ '+s.failed+'</span>':'<span class="v pass">✓</span>'}</div>
+   <div class="sc" style="color:${col}">${pct(s.score)}</div><div class="q">${Q[l]}</div>
+   <div class="cnt"><span class="v pass">✓ ${s.passed}</span><span class="v fail">✕ ${s.failed}</span><span class="v nev">○ ${s.insufficient}</span></div>${spark(l)}</button>`}).join('');
+  $$('.tile').forEach(b=>b.onclick=()=>{layerF=layerF===b.dataset.l?'':b.dataset.l;$('#fl').value=layerF;tiles();checks();traces()})}
+
+// checks matrix
+function checks(){const rows=Object.values(X.checks_by_name).filter(c=>!layerF||c.layer===layerF).sort((a,b)=>L.indexOf(a.layer)-L.indexOf(b.layer)||b.fail-a.fail);
+  $('#checks').innerHTML=`<tr><th>Layer</th><th>Check</th><th>What it expects</th><th style="text-align:right">Pass</th><th style="text-align:right">Fail</th><th style="text-align:right">No evidence</th><th>Share</th></tr>`+
+  rows.map(c=>{const n=c.pass+c.fail+c.insufficient,seg=(k,col)=>c[k]?`<i style="width:${c[k]/n*100}%;background:${col}"></i>`:'';
+   return `<tr><td class="mono" style="font-size:12px">${c.layer}</td><td class="mono" style="font-size:12px">${esc(c.check)}</td><td style="font-size:12.5px;color:var(--muted)">${esc(c.expected)}</td>
+   <td class="mono" style="text-align:right">${c.pass}</td><td class="mono" style="text-align:right;color:${c.fail?'var(--fail)':'inherit'}">${c.fail}</td><td class="mono" style="text-align:right">${c.insufficient}</td>
+   <td><div class="bar" data-tip="${c.layer}/${esc(c.check)}<br>✓ ${c.pass} · ✕ ${c.fail} · ○ ${c.insufficient}">${seg('pass','var(--pass)')}${seg('fail','var(--fail)')}${seg('insufficient','var(--nev)')}</div></td></tr>`}).join('')}
+
+// traces
+L.forEach(l=>$('#fl').insertAdjacentHTML('beforeend',`<option value="${l}">${l}</option>`));
+$('#fl').onchange=e=>{layerF=e.target.value;tiles();checks();traces()};$('#fv').onchange=traces;
+function dots(t){return `<span class="dots">${L.map(l=>{const s=t.layers[l],c=s==null?'var(--line2)':s===1?'var(--pass)':'var(--fail)';
+  return `<i style="background:${c}" data-tip="${l}: ${s==null?'no check':pct(s)}"></i>`}).join('')}</span>`}
+function traces(){const vf=$('#fv').value;
+  const rows=X.traces.filter(t=>(!layerF||t.layer===layerF||(!t.task_fail&&t.layers[layerF]!=null&&vf!=='fail'))&&(!vf||(vf==='fail')===t.task_fail));
+  $('#fc').textContent=`${rows.length} of ${X.traces.length} traces`;
+  $('#traces').innerHTML=`<tr><th>Case</th><th>At</th><th>Driver said</th><th>Path</th><th>Layers</th><th>State</th><th style="text-align:right">ms</th><th>First failure</th></tr>`+
+  rows.map(t=>`<tr class="row" data-id="${esc(t.trace)}"><td class="mono">${t.case}</td><td class="mono">${t.t}</td><td style="max-width:260px;font-size:13px">${esc(t.text)}</td>
+   <td><div class="path">${t.path.map(p=>`<span>${esc(p)}</span>`).join('')}</div></td><td>${dots(t)}</td><td class="mono" style="font-size:12px">${t.state}</td>
+   <td class="mono" style="text-align:right">${t.ms==null?'–':t.ms.toFixed(0)}</td><td style="font-size:12.5px">${t.task_fail?`<span class="v fail">✕ ${t.layer}/${esc(t.category)}</span><br><span class="muted">${esc(t.first_bad_step)}</span>`:'<span class="v pass">✓ none</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">No traces match.</td></tr>';
+  $$('#traces tr.row').forEach(r=>r.onclick=()=>drawer(r.dataset.id))}
+function drawer(id){const t=X.traces.find(x=>x.trace===id);
+  openDrawer(`<div class="eyebrow">Trace ${esc(t.trace)}</div><h2 style="font-size:22px">${t.case} · ${t.t} · ${esc(t.driver)}</h2>
+   <p class="muted" style="margin:6px 0 14px">"${esc(t.text)}"</p>
+   <dl class="kv"><dt>End state</dt><dd class="mono">${t.state}</dd><dt>Latency</dt><dd class="mono">${t.ms==null?'–':t.ms.toFixed(1)+' ms'}</dd><dt>Checks</dt><dd>${t.checks}</dd>
+   ${L.map(l=>`<dt>${l}</dt><dd>${t.layers[l]==null?'<span class="dim">no check applies</span>':t.layers[l]===1?V.pass:V.fail+' '+pct(t.layers[l])}</dd>`).join('')}</dl>
+   <h3 style="font-size:15px;margin:18px 0 8px">Every check</h3><table class="t" style="font-size:12.5px">${t.check_list.map(c=>`<tr><td class="mono" style="font-size:11px;padding:6px">${c.layer}</td><td class="mono" style="font-size:11px;padding:6px">${esc(c.check)}${c.detail?`<br><span class="muted" style="font-family:var(--sans)">${esc(c.detail)}</span>`:''}</td><td style="padding:6px">${V[c.verdict]}</td></tr>`).join('')}</table>
+   <h3 style="font-size:15px;margin:18px 0 8px">Steps</h3><ol style="margin:0;padding-left:20px;font-family:var(--mono);font-size:12px">${t.path.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>
+   ${t.task_fail?`<h3 style="font-size:15px;margin:18px 0 8px">First failure</h3><dl class="kv"><dt>Layer</dt><dd>${t.layer}</dd><dt>Check</dt><dd class="mono">${esc(t.category)}</dd><dt>Step</dt><dd class="mono">${esc(t.first_bad_step)}</dd><dt>Evidence</dt><dd>${esc(t.evidence)}</dd><dt>Expected</dt><dd>${esc(t.expected_behavior)}</dd></dl>`:''}`)}
+
+// input
+const S=X.input.sets,F=['intent','eta','delay_min','choice','safety','urgency_claim','lang'];
+const acc=f=>f.total?`<div style="display:flex;gap:8px;align-items:center"><span class="mono" style="width:46px">${pct(f.accuracy)}</span><div class="hbar" style="width:${f.accuracy*90}px;background:${f.accuracy<1?'var(--fail)':'var(--pass)'}" data-tip="${f.correct} of ${f.total} correct"></div></div>`:'<span class="dim">–</span>';
+$('#fields').innerHTML=`<tr><th>Field</th><th>Seen (${S.seen.messages})</th><th>Held-out (${S.held_out.messages})</th></tr>`+F.map(f=>`<tr><td class="mono" style="font-size:12px">${f}</td><td>${acc(S.seen.fields[f])}</td><td>${acc(S.held_out.fields[f])}</td></tr>`).join('')+
+ `<tr><td class="mono" style="font-size:12px">cross-language</td><td colspan="2">${X.input.cross_language.agree} of ${X.input.cross_language.pairs} translated messages read the same as their English version</td></tr>`;
+const ms=[...S.seen.misses,...S.held_out.misses];
+$('#misses').innerHTML=ms.length?`<div class="muted" style="font-size:12.5px;margin-bottom:6px">Misreadings: what the LLM fallback is for, and the next rules to add</div>`+ms.map(m=>`<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--line)"><span class="mono">${m.id}</span> "${esc(m.text)}" · ${Object.entries(m.wrong).map(([k,v])=>`${k}: expected <b>${esc(v.expected)}</b>, got <b>${esc(v.got)}</b>`).join('; ')}</div>`).join(''):'';
+
+// trajectory
+$('#traj').innerHTML=`<tr><th>Case</th><th>Match</th><th>Turns: got vs golden</th></tr>`+X.trajectory.cases.map(c=>`<tr><td class="mono">${c.case}</td><td>${c.exact?V.pass:V.fail+' '+pct(c.similarity)}</td>
+ <td>${c.turns.map(t=>`<div style="display:flex;gap:6px;align-items:center;margin:2px 0"><span class="mono dim" style="font-size:11px;width:38px">${t.t}</span><div class="path">${t.got.map(p=>`<span class="${t.extra.includes(p)?'extra':''}">${esc(p)}</span>`).join('')}${t.missing.map(p=>`<span class="miss">${esc(p)}</span>`).join('')}</div></div>`).join('')}</td></tr>`).join('');
+
+// decision
+$('#dec').innerHTML=`<tr><th>Case</th><th>Got</th><th>Expected</th><th>Person</th><th style="text-align:right">min</th><th></th></tr>`+X.decision.cases.map(c=>`<tr><td class="mono">${c.case}</td><td class="mono" style="font-size:12px">${c.got}</td><td class="mono" style="font-size:12px">${c.want?c.want.outcome:'–'}</td><td>${c.human?'yes':'no'}</td><td class="mono" style="text-align:right">${c.minutes}</td><td>${c.ok?V.pass:V.fail}</td></tr>`).join('');
+
+// dependency
+$('#dep').innerHTML=`<tr><th>Dependency</th><th>Drill</th><th></th></tr>`+X.dependency.drills.map(d=>`<tr><td style="font-size:13px;white-space:nowrap">${esc(d.dependency)}</td><td style="font-size:13px" data-tip="${esc(d.test)}">${esc(d.drill)}${d.detail&&d.verdict!=='pass'?`<br><span class="muted">${esc(d.detail)}</span>`:''}</td><td>${V[d.verdict]}</td></tr>`).join('');
+
+// outcome
+const lt=X.outcome.latency_ms;
+$('#lat').innerHTML=[['p50',lt.p50],['p95',lt.p95],['max',lt.max]].map(([k,v])=>`<div class="kpi" style="padding:6px 0"><div class="v" style="font-size:28px">${v.toFixed(0)}<span style="font-size:14px;color:var(--muted)"> ms</span></div><div class="l">${k} turn latency · budget ${lt.budget.toFixed(0)} ms</div></div>`).join('');
+const oc=Object.values(X.checks_by_name).filter(c=>c.layer==='outcome');
+$('#out').innerHTML=`<tr><th>Check</th><th style="text-align:right">✓</th><th style="text-align:right">✕</th></tr>`+oc.map(c=>`<tr><td style="font-size:13px"><span class="mono" style="font-size:12px">${esc(c.check)}</span><br><span class="muted" style="font-size:12px">${esc(c.expected)}</span></td><td class="mono" style="text-align:right">${c.pass}</td><td class="mono" style="text-align:right;color:${c.fail?'var(--fail)':'inherit'}">${c.fail}</td></tr>`).join('');
+
+// self-test
+$('#self').innerHTML=`<tr><th>Fault</th><th>Layer</th><th>What was seeded</th><th>Caught by</th></tr>`+st.faults.map(f=>`<tr><td class="mono">${f.id}</td><td class="mono" style="font-size:12px">${f.layer}</td><td style="font-size:13px">${esc(f.fault)}<br><span class="muted" style="font-size:12px">into ${esc(f.base_trace)} · ${esc(f.evidence).slice(0,120)}</span></td><td>${f.caught?`<span class="v pass">✓ ${esc(f.check)}</span>`+(f.verdict==='insufficient_evidence'?'<br><span class="v nev">○ as evidence gap</span>':''):'<span class="v fail">✕ missed</span>'}</td></tr>`).join('');
+
+// live
+$('#live').innerHTML=`<tr><th>Signal</th><th>What it carries</th></tr>`+Object.entries(X.live_metrics).map(([k,v])=>`<tr><td class="mono" style="font-size:12px">${esc(k)}</td><td style="font-size:13px">${esc(v)}</td></tr>`).join('');
+
+tiles();checks();traces();watchReveal();
+</script></body></html>

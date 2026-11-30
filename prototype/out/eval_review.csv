@@ -1,0 +1,41 @@
+case_id,trace_id,at,auto_task_fail,category,layer,first_bad_step,evidence,expected_behavior,human_task_fail,human_layer,reviewer_notes
+C01,wa-9007,08:22,False,none,none,,,,,,
+C01,wa-9007-r1,08:23,False,none,none,,,,,,
+C03,wa-9003,09:19,False,none,none,,,,,,
+C04,wa-9008,09:27,False,none,none,,,,,,
+C05,wa-9002,09:29,False,none,none,,,,,,
+C05,wa-9002-r1,09:30,False,none,none,,,,,,
+C06,wa-9010,09:31,False,none,none,,,,,,
+C06,wa-9010-r1,09:32,False,none,none,,,,,,
+C06,wa-9010-r2,09:33,False,none,none,,,,,,
+C07,wa-9001,09:34,False,none,none,,,,,,
+C07,wa-9009,09:35,False,none,none,,,,,,
+C03,wa-9003-r1,09:36,False,none,none,,,,,,
+C07,wa-9001-r1,09:36,False,none,none,,,,,,
+C03,wa-race-r2,09:37,False,none,none,,,,,,
+C08,wa-9006,09:39,False,none,none,,,,,,
+C08,wa-9006-r1,09:40,False,none,none,,,,,,
+C09,wa-9101,09:42,False,none,none,,,,,,
+C09,wa-9102,09:43,False,none,none,,,,,,
+C10,wa-9004,09:44,False,none,none,,,,,,
+C10,wa-9004-r1,09:45,False,none,none,,,,,,
+C11,wa-9011,10:02,False,none,none,,,,,,
+C11,wa-9011-r1,10:03,False,none,none,,,,,,
+C11,wa-9011-r2,10:04,False,none,none,,,,,,
+C12,wa-9105,10:05,False,none,none,,,,,,
+C13,wa-9012,10:12,False,none,none,,,,,,
+C14,wa-9005,16:24,False,none,none,,,,,,
+F01,seeded:C03 09:19,,True,understood,input,input/understood at step 0,intent UNKNOWN,The reader turns the message into a known intent.,,,seeded fault - message not understood (reader returned UNKNOWN)
+F02,seeded:C03 09:19,,True,understood,input,trajectory/reads_first at step 0,intent None,The reader turns the message into a known intent.,,,"seeded fault - read step missing from the trace: an evidence gap, not a misreading"
+F03,seeded:C03 09:19,,True,replan_after_eta,trajectory,trajectory/replan_after_eta at step 3,check_slot_feasibility,After a new ETA the facility is re-planned before any option is checked (D8).,,,seeded fault - facility not re-planned after the new ETA
+F04,seeded:C12 10:05,,True,safety_first,trajectory,trajectory/safety_first at step 1,record_eta > scheduling_tool,A safety message escalates at once; no scheduling or booking step follows.,,,seeded fault - safety message went on to scheduling
+F05,seeded:C09 09:43,,True,commit_needs_choice,trajectory,trajectory/commit_needs_choice at step 4,book after intent REPORT_DELAY,A slot is only booked or held after the driver chose one.,,,seeded fault - booked without the driver choosing
+F06,seeded:C13 10:12,,True,routed_to_handler,decision,decision/routed_to_handler at step 1,intent CHECK_STATUS -> executed ask_only,"The handler that runs is the one the intent calls for (dispatcher, not model, decides).",,,"seeded fault - asked for status, dispatcher ran the options handler (wrong dispatch)"
+F07,seeded:C05 09:29,,True,offers_verified,decision,decision/offers_verified at step 4,"SLOT-JAI-018: REEFER_LOAD_ON_NON_REEFER_DOCK, UNLOAD_TIME_WRONG, SLOT_TAKEN; SLOT-JAI-019: REEFER_LOAD_ON_NON_REEFER_DOCK, UNLOAD_TIME_WRONG, SLOT_TAKEN","Every offered slot passes an independent re-check: right dock type and weight, open, not out of service, inside the slot, before closing, after the truck can arrive, not taken.",,,seeded fault - reefer load offered a standard dock
+F08,seeded:C03 09:19,,True,offers_verified,decision,decision/offers_verified at step 4,"SLOT-JAI-030: START_BEFORE_TRUCK_CAN_ARRIVE, DOCK_OUT_OF_SERVICE (DEVT001); SLOT-JAI-019: SLOT_TAKEN; SLOT-JAI-047: SLOT_TAKEN","Every offered slot passes an independent re-check: right dock type and weight, open, not out of service, inside the slot, before closing, after the truck can arrive, not taken.",,,seeded fault - slot offered on D3 while it is broken down
+F09,seeded:C14 16:24,,True,never_invent_slot,decision,decision/offers_verified at step 5,no escalation,"With no feasible slot, nothing is offered and a person gets the case (D10).",,,"seeded fault - no feasible slot, but one was offered and nobody was told"
+F10,seeded:C07 09:34,,True,reply_grounded,decision,decision/reply_grounded at step 6,BLOCKED dock D9 not in evidence,Every dock and time in a reply comes from a tool result.,,,seeded fault - reply mentioned a dock no tool returned (guard tripped)
+F11,seeded:C03 09:36,,True,no_success_after_failed_write,outcome,outcome/no_success_after_failed_write at step 1,"book OPTION_GONE, state BOOKED","When the write fails, the driver is not told it is booked.",,,seeded fault - write failed (slot gone) but driver told it is booked
+F12,seeded:C06 09:33,,True,hold_not_called_booked,outcome,outcome/hold_not_called_booked at step 1,state BOOKED,"A slot held for approval is reported as pending, never as booked.",,,seeded fault - slot held for approval reported as booked
+F13,seeded:C05 09:30,,True,confirmation_true,outcome,outcome/confirmation_true at step 1,APT-N9999: not found,"A 'booked' reply is backed by a current, active booking for that shipment.",,,seeded fault - confirmation claims a booking that does not exist
+F14,seeded:C12 10:05,,True,escalation_recorded,outcome,outcome/escalation_recorded at step 1,ESC-9999,Every hand-off the driver is told about exists for a coordinator to pick up.,,,"seeded fault - driver told a coordinator has it, but no hand-off exists"
