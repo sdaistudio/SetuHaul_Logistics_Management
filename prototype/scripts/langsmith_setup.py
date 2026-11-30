@@ -10,6 +10,11 @@ What it creates (all safe to run again):
      scores the reader field by field (intent, eta, delay_min, choice, safety, lang, exact).
   4. Custom dashboard "SetuHaul Evals": pass rate per layer, failing turns per layer, turns by outcome,
      turn latency, dependency drills, failures by check, reader accuracy.
+  5. Online evaluators on the project (evals/langsmith/): a Code Evaluator re-checking trajectory and routing
+     on every driver turn (ls_trajectory, ls_routing), and two LLM-as-a-Judge evaluators - the LLM fallback's
+     reading (only turns tagged llm_fallback) and reply quality (a 25% sample). Code grades code; judges grade
+     only what the LLM touches and the wording. The judges need a model key saved in LangSmith as a workspace
+     secret (Settings > Secrets): ANTHROPIC_API_KEY by default, or set JUDGE_PROVIDER=openai and OPENAI_API_KEY.
 
 Run it on a machine that can reach LangSmith, with your own key in the environment (never in a file):
 
@@ -20,7 +25,8 @@ Run it on a machine that can reach LangSmith, with your own key in the environme
 
     --dry-run        build everything and write out/langsmith_payload.json, send nothing
     --project NAME   tracing project (default setuhaul-evals)
-    --skip-experiment / --skip-dashboard
+    --skip-experiment / --skip-dashboard / --skip-evaluators
+    JUDGE_PROVIDER=anthropic|openai, JUDGE_MODEL=<model name>   (judge model; defaults below)
 
 Live: set LANGSMITH_TRACING=true and LANGSMITH_PROJECT=setuhaul-evals on the server, and every real turn gets
 the same feedback (setuhaul/tracing.py: record_evals), so the dashboard keeps updating.
@@ -38,10 +44,11 @@ ap.add_argument("--dry-run", action="store_true")
 ap.add_argument("--project", default=os.environ.get("LANGSMITH_PROJECT_EVALS", "setuhaul-evals"))
 ap.add_argument("--skip-experiment", action="store_true")
 ap.add_argument("--skip-dashboard", action="store_true")
+ap.add_argument("--skip-evaluators", action="store_true")
 A = ap.parse_args()
 ENDPOINT = os.environ.get("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com").rstrip("/")
 LAYERS = ["input", "trajectory", "decision", "dependency", "outcome"]
-SENT = {"runs": [], "feedback": [], "datasets": [], "experiments": [], "sections": [], "charts": []}
+SENT = {"runs": [], "feedback": [], "datasets": [], "experiments": [], "sections": [], "charts": [], "rules": []}
 
 
 def say(*a):
@@ -49,7 +56,7 @@ def say(*a):
 
 
 # ------------------------------------------------------------------ 0. fresh scorecard (same code as the portal)
-say("1/5  running the evals (run_evals.py)...")
+say("1/6  running the evals (run_evals.py)...")
 tmp = tempfile.mkdtemp(prefix="ls_")
 p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "run_evals.py")], env={**os.environ, "EVALS_OUT": tmp,
                    "LANGSMITH_TRACING": "false"}, capture_output=True, text=True)
@@ -118,7 +125,7 @@ def fb(run_id, key, score=None, value=None, comment=None):
     client.create_feedback(run_id, key, trace_id=run_id, **kw)
 
 
-say(f"2/5  sending {len(card['traces'])} driver turns to project '{A.project}'...")
+say(f"2/6  sending {len(card['traces'])} driver turns to project '{A.project}'...")
 proj = ensure_project(A.project, "SetuHaul driver turns scored in five eval layers (input, trajectory, decision, dependency, outcome)")
 now = datetime.datetime.now(datetime.timezone.utc)
 n = len(card["traces"])
@@ -129,8 +136,9 @@ for i, t in enumerate(card["traces"]):
     meta = {"case": t["case"], "scenario_time": t["t"], "outcome": t["state"], "lang": t["lang"], "source": "replay 4 Aug 2026",
             "external_id": t["trace"], "first_failure": f"{t['layer']}/{t['category']}" if t["task_fail"] else "none",
             **{f"eval_{k}": v for k, v in t["layers"].items() if v is not None}}
-    rid = post_tree(A.project, "driver_turn", {"message": mask(t["text"]), "case": t["case"]},
-                    {"reply": mask(t["reply"] or ""), "state": t["state"]}, steps, start, t["ms"], meta,
+    rid = post_tree(A.project, "driver_turn", {"text": mask(t["text"]), "case": t["case"]},     # same keys as live turns
+                    {"reply": mask(t["reply"] or ""), "state": t["state"], "tools": t["tools"], "lang": t["lang"]},
+                    steps, start, t["ms"], meta,
                     [t["case"], "eval:fail" if t["task_fail"] else "eval:pass", "replay"])
     for k, v in t["layers"].items():
         if v is not None:
@@ -184,7 +192,7 @@ examples = [{"inputs": {"text": g["text"], "at": g["at"]}, "outputs": g["expect"
              "metadata": {"id": g["id"], "split": part, "source": g["source"]}, "split": part}
             for part in ("seen", "held_out") for g in gi[part]]
 if not A.skip_experiment:
-    say(f"3/5  dataset '{DS}' ({len(examples)} examples) and reader experiment...")
+    say(f"3/6  dataset '{DS}' ({len(examples)} examples) and reader experiment...")
     if A.dry_run:
         SENT["datasets"].append({"name": DS, "examples": examples})
         SENT["experiments"].append({"dataset": DS, "evaluators": [f"field_{f}" for f in FIELDS] + ["exact"]})
@@ -198,7 +206,7 @@ if not A.skip_experiment:
                  description="Rules reader (nlu.extract) against the labelled golden set", max_concurrency=2,
                  metadata={"commit": card["run"]["commit"]})
 else:
-    say("3/5  experiment skipped")
+    say("3/6  experiment skipped")
 
 # ------------------------------------------------------------------ 3. custom dashboard
 ROOT = "eq(is_root, true)"
@@ -244,7 +252,7 @@ def dashboard(project_id, st_id):
 
 
 if not A.skip_dashboard:
-    say("4/5  dashboard 'SetuHaul Evals'...")
+    say("4/6  dashboard 'SetuHaul Evals'...")
     pid = proj.id
     sid = client.read_project(project_name=st_proj).id
     charts = dashboard(pid, sid)
@@ -279,13 +287,75 @@ if not A.skip_dashboard:
                 say(f"     chart '{c['title']}' failed: {r.status_code} {r.text[:300]}")
         say(f"     {made} of {len(charts) + 1} charts created")
 else:
-    say("4/5  dashboard skipped")
+    say("4/6  dashboard skipped")
+
+# ------------------------------------------------------------------ 4. online evaluators
+EVD = os.path.join(HERE, "evals", "langsmith")
+PROVIDER = os.environ.get("JUDGE_PROVIDER", "anthropic").lower()
+MODEL_NAME = os.environ.get("JUDGE_MODEL", "claude-haiku-5-5" if PROVIDER == "anthropic" else "gpt-4.1-mini")
+
+
+def judge_model():
+    if PROVIDER == "openai":
+        return {"lc": 1, "type": "constructor", "id": ["langchain", "chat_models", "openai", "ChatOpenAI"], "name": "ChatOpenAI",
+                "kwargs": {"model_name": MODEL_NAME, "temperature": 0,
+                           "openai_api_key": {"lc": 1, "type": "secret", "id": ["OPENAI_API_KEY"]}}}
+    return {"lc": 1, "type": "constructor", "id": ["langchain", "chat_models", "anthropic", "ChatAnthropic"], "name": "ChatAnthropic",
+            "kwargs": {"model": MODEL_NAME, "temperature": 0, "max_tokens": 400,
+                       "anthropic_api_key": {"lc": 1, "type": "secret", "id": ["ANTHROPIC_API_KEY"]}}}
+
+
+def rules(project_id):
+    """Run-rule bodies: one code evaluator, two LLM-as-a-Judge evaluators. Backfilled over the last day so the
+    replayed turns are scored too; afterwards they run on new turns as they arrive."""
+    since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=1)).isoformat()
+    code = open(os.path.join(EVD, "code_evaluator.py"), encoding="utf-8").read()
+    out = [{"display_name": "setuhaul-trajectory-routing (code)", "session_id": str(project_id), "sampling_rate": 1.0,
+            "filter": 'and(eq(is_root, true), eq(name, "driver_turn"))', "backfill_from": since,
+            "code_evaluators": [{"code": code, "language": "python"}]}]
+    for j in json.load(open(os.path.join(EVD, "judges.json")))["judges"]:
+        out.append({"display_name": j["name"] + " (LLM judge)", "session_id": str(project_id), "sampling_rate": j["sampling_rate"],
+                    "filter": j["filter"], "backfill_from": since,
+                    "evaluators": [{"structured": {"prompt": [["system", j["system"]], ["human", j["human"]]],
+                                                   "template_format": "mustache", "schema": j["schema"],
+                                                   "variable_mapping": j["variable_mapping"], "model": judge_model()}}]})
+    return out
+
+
+if not A.skip_evaluators:
+    say(f"5/6  online evaluators (code + 2 LLM judges, judge model {PROVIDER}:{MODEL_NAME})...")
+    bodies = rules(proj.id)
+    if A.dry_run:
+        SENT["rules"] = bodies
+    else:
+        import requests
+        H = {"X-Api-Key": os.environ["LANGSMITH_API_KEY"], "Content-Type": "application/json"}
+        if os.environ.get("LANGSMITH_WORKSPACE_ID"):
+            H["X-Tenant-Id"] = os.environ["LANGSMITH_WORKSPACE_ID"]
+        have = set()
+        try:
+            r = requests.get(f"{ENDPOINT}/api/v1/runs/rules", headers=H, params={"session_id": str(proj.id)}, timeout=30)
+            have = {x.get("display_name") for x in (r.json() if r.ok else [])}
+        except Exception:
+            pass
+        for b in bodies:
+            if b["display_name"] in have:
+                say(f"     '{b['display_name']}' already exists: kept")
+                continue
+            r = requests.post(f"{ENDPOINT}/api/v1/runs/rules", headers=H, json=b, timeout=30)
+            if r.ok:
+                say(f"     created '{b['display_name']}'")
+            else:
+                say(f"     '{b['display_name']}' not created: {r.status_code} {r.text[:300]}\n"
+                    f"       Set it up by hand instead: prototype/evals/langsmith/README.md")
+else:
+    say("5/6  evaluators skipped")
 
 # ------------------------------------------------------------------ done
 if A.dry_run:
     out = os.path.join(HERE, "out", "langsmith_payload.json")
     json.dump(SENT, open(out, "w"), indent=1, ensure_ascii=False, default=str)
-    say(f"5/5  dry run: nothing sent. {len(SENT['runs'])} traces, {len(SENT['feedback'])} feedback, "
+    say(f"6/6  dry run: nothing sent. {len(SENT['runs'])} traces, {len(SENT['feedback'])} feedback, "
         f"{len(SENT['charts'])} dashboard blocks written to out/langsmith_payload.json")
 else:
     try:
@@ -293,4 +363,4 @@ else:
     except Exception:
         pass
     web = ENDPOINT.replace("api.smith", "smith").replace("eu.api.smith", "eu.smith")
-    say(f"5/5  done. Open {web} > Monitoring > Dashboards > 'SetuHaul Evals', and Tracing > '{A.project}'.")
+    say(f"6/6  done. Open {web} > Monitoring > Dashboards > 'SetuHaul Evals', and Tracing > '{A.project}'.")

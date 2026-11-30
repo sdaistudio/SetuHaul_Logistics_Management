@@ -102,6 +102,13 @@ It creates:
 - the dataset **setuhaul-input-golden**: 78 labelled messages, plus an **input-reader** experiment scored field by field.
 - a custom dashboard **SetuHaul Evals**: pass rate per layer, failing turns per layer, turns by outcome, latency, failed checks by name, self-test and error rate.
 
+It also adds three online evaluators (`evals/langsmith/`). Code grades code, and judges grade only what the LLM touches:
+- a **Code Evaluator** that re-checks trajectory and routing on every turn;
+- an **LLM-as-a-Judge** on the LLM fallback's reading (turns tagged `llm_fallback`);
+- an **LLM-as-a-Judge** on reply quality, for a 25% sample.
+
+The judges need a model key saved in LangSmith under Settings → Secrets. `evals/langsmith/README.md` explains how to set them up by hand if the API refuses one.
+
 Live: with `LANGSMITH_TRACING=true` and `LANGSMITH_PROJECT=setuhaul-evals`, every real turn gets the same feedback (`tracing.record_evals`), so the dashboard keeps filling in.
 
 ## Production layer (optional)

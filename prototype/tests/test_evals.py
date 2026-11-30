@@ -139,10 +139,26 @@ class LangSmith(unittest.TestCase):
         self.assertEqual(sum(r["name"] == "driver_turn" for r in d["runs"]), 26)
         self.assertEqual(len(d["datasets"][0]["examples"]), 78)
         self.assertGreaterEqual(len(d["charts"]), 8)
+        self.assertEqual([("code_evaluators" in r, "evaluators" in r) for r in d["rules"]], [(True, False), (False, True), (False, True)])
         for c in d["charts"][1:]:
             self.assertIn(c["chart_type"], ("line", "bar", "table", "kpi", "top-k", "pie"))
             for s in c["series"]:
                 self.assertTrue(s["filters"]["session"])
+
+
+class CodeEvaluator(unittest.TestCase):
+    """The inline LangSmith code evaluator agrees with the in-app trajectory and routing checks."""
+
+    def test_agrees_with_the_app(self):
+        import runpy
+        ev = runpy.run_path(os.path.join(HERE, "evals", "langsmith", "code_evaluator.py"))["perform_eval"]
+        cases = [Rules.GOOD, ["read_message:SAFETY", "record_eta:11:00 HIGH"], ["read_message:REPORT_DELAY", "book:CONFIRMED X"],
+                 [t for t in Rules.GOOD if not t.startswith("scheduling_tool")], ["dedupe:SUPPRESSED (same as x)"]]
+        for tools in cases:
+            app = all(c["ok"] for c in E.trajectory_checks(tools))
+            self.assertEqual(ev({"outputs": {"tools": tools}})["ls_trajectory"], int(app), tools)
+        wrong = ["read_message:CHECK_STATUS", "check_slot_feasibility:3 options (read-only, nothing recorded)"]
+        self.assertEqual(ev({"outputs": {"tools": wrong}})["ls_routing"], 0)
 
 
 class EndToEnd(unittest.TestCase):
