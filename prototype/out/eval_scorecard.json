@@ -1,8 +1,8 @@
 {
  "run": {
-  "at": "2026-11-30T08:44:21Z",
-  "commit": "8fab2e7",
-  "seconds": 1.9
+  "at": "2026-11-30T08:53:53Z",
+  "commit": "f572ec8",
+  "seconds": 2.0
  },
  "layers": {
   "input": {
@@ -1418,9 +1418,9 @@
  },
  "outcome": {
   "latency_ms": {
-   "p50": 7.42,
-   "p95": 38.71,
-   "max": 185.06,
+   "p50": 8.58,
+   "p95": 41.9,
+   "max": 270.37,
    "budget": 2000.0
   },
   "invariants": {
@@ -1604,7 +1604,14 @@
     "resolve_shipment",
     "check_slot_feasibility"
    ],
-   "ms": 11.98,
+   "tools": [
+    "read_message:EARLY_ARRIVAL",
+    "resolve_shipment:SHP1003 (the truck at our gate)",
+    "check_slot_feasibility:2 earlier options (no displacement)"
+   ],
+   "reply": "Welcome - you're early. Dock D4 is free now: I can move you from 9:00 AM to 8:35 AM, and it does not delay any other booking.\n1) Take Dock D4 at 8:35 AM\n2) Keep my 9:00 AM slot",
+   "lang": "en",
+   "ms": 10.47,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -1680,7 +1687,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "12 ms (budget 2000)",
+     "detail": "10 ms (budget 2000)",
      "step": null
     }
    ]
@@ -1696,7 +1703,13 @@
     "read_message",
     "book"
    ],
-   "ms": 8.2,
+   "tools": [
+    "read_message:CHOOSE",
+    "book:CONFIRMED APT-N0001"
+   ],
+   "reply": "Booked: Dock D4 at Jaipur DC, start 8:35 AM. You're already checked in; the yard team will call you to Dock D4. Booking ref APT-N0001.",
+   "lang": "en",
+   "ms": 4.96,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -1744,7 +1757,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "book x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -1779,7 +1792,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "8 ms (budget 2000)",
+     "detail": "5 ms (budget 2000)",
      "step": null
     },
     {
@@ -1812,7 +1825,16 @@
     "scheduling_tool",
     "check_slot_feasibility"
    ],
-   "ms": 41.91,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "resolve_shipment:SHP1013",
+    "record_eta:11:00 MEDIUM",
+    "scheduling_tool:replan+earmarks",
+    "check_slot_feasibility:3 options"
+   ],
+   "reply": "I've noted your arrival as about 11:00 AM (planned 10:00 AM + 60 min). If that's wrong, just send the time.\nSlots your truck can make at Jaipur DC (nothing is booked until you choose):\n1) Dock D2 - start 11:30 AM, unloading done by about 12:30 PM\n2) Dock D2 - start 12:00 PM, unloading done by about 1:00 PM\n3) Dock D4 - start 12:40 PM, unloading done by about 1:40 PM\nReply 1, 2 or 3 to book.",
+   "lang": "en",
+   "ms": 50.98,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -1860,7 +1882,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "resolve_shipment x1",
+     "detail": "record_eta x1",
      "step": null
     },
     {
@@ -1902,7 +1924,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "42 ms (budget 2000)",
+     "detail": "51 ms (budget 2000)",
      "step": null
     }
    ]
@@ -1919,7 +1941,14 @@
     "resolve_shipment",
     "get_booking_status"
    ],
-   "ms": 3.61,
+   "tools": [
+    "read_message:AT_YARD_STATUS",
+    "resolve_shipment:SHP1004 (the truck at our gate)",
+    "get_booking_status:OK"
+   ],
+   "reply": "Your 9:00 AM booking on Dock D2 is still valid: you checked in at 9:25 AM, inside the 30-minute grace. Dock D2 is running late because the truck before you is still unloading. Expected call to dock: about 9:50 AM. Queue position 2.",
+   "lang": "en",
+   "ms": 3.91,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -1960,7 +1989,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "get_booking_status x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -2021,7 +2050,16 @@
     "scheduling_tool",
     "check_slot_feasibility"
    ],
-   "ms": 38.71,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "resolve_shipment:SHP1012",
+    "record_eta:11:10 HIGH",
+    "scheduling_tool:replan+earmarks",
+    "check_slot_feasibility:2 options"
+   ],
+   "reply": "Slots your truck can make at Jaipur DC (nothing is booked until you choose):\n1) Dock D2 - start 11:25 AM, unloading done by about 12:10 PM\n2) Dock D2 - start 12:00 PM, unloading done by about 12:45 PM\nReply 1 or 2 to book.",
+   "lang": "en",
+   "ms": 41.9,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2069,7 +2107,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "resolve_shipment x1",
+     "detail": "record_eta x1",
      "step": null
     },
     {
@@ -2111,7 +2149,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "39 ms (budget 2000)",
+     "detail": "42 ms (budget 2000)",
      "step": null
     }
    ]
@@ -2127,7 +2165,13 @@
     "read_message",
     "book"
    ],
-   "ms": 4.85,
+   "tools": [
+    "read_message:CHOOSE",
+    "book:CONFIRMED APT-N0003"
+   ],
+   "reply": "Booked: Dock D2 at Jaipur DC, start 11:25 AM. Please be at the gate by 11:10 AM. Booking ref APT-N0003.",
+   "lang": "en",
+   "ms": 4.54,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2175,7 +2219,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "book x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -2240,7 +2284,13 @@
     "read_message",
     "ask"
    ],
-   "ms": 1.04,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "ask:WHICH_SHIPMENT"
+   ],
+   "reply": "You have 2 trips today. Which one is this about?\n1) ORD-260804-004 - Kota load, due 8:45 AM - at our gate now\n2) ORD-260804-020 - Kota load, due 6:00 PM\n(Your other truck is already at our gate, so I think you mean ORD-260804-020.)",
+   "lang": "en",
+   "ms": 0.99,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2288,7 +2338,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "ask x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -2336,7 +2386,17 @@
     "check_current_booking",
     "check_slot_feasibility"
    ],
-   "ms": 27.62,
+   "tools": [
+    "read_message:ANSWER",
+    "resolve_shipment:SHP1020 (your answer)",
+    "record_eta:18:45 MEDIUM",
+    "scheduling_tool:replan+earmarks",
+    "check_current_booking:AT_RISK",
+    "check_slot_feasibility:3 options"
+   ],
+   "reply": "आपके पहुँचने का समय लगभग 6:45 PM माना है (आपका 6:00 PM स्लॉट + 45 मिनट)। गलत हो तो समय भेज दीजिए।\nJaipur DC में ये स्लॉट आपके ट्रक के लिए हैं (आपके चुनने पर ही बुक होगा):\n1) डॉक D1 - 7:30 PM से शुरू, लगभग 8:30 PM तक खाली (कोऑर्डिनेटर की मंज़ूरी चाहिए)\n2) डॉक D1 - 8:00 PM से शुरू, लगभग 9:00 PM तक खाली (कोऑर्डिनेटर की मंज़ूरी चाहिए)\n3) डॉक D1 - 9:00 PM से शुरू, लगभग 10:00 PM तक खाली (कोऑर्डिनेटर की मंज़ूरी चाहिए)\nबुक करने के लिए 1, 2 या 3 भेजिए।",
+   "lang": "hi",
+   "ms": 26.0,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2384,7 +2444,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "resolve_shipment x1",
+     "detail": "record_eta x1",
      "step": null
     },
     {
@@ -2426,7 +2486,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "28 ms (budget 2000)",
+     "detail": "26 ms (budget 2000)",
      "step": null
     }
    ]
@@ -2442,7 +2502,13 @@
     "read_message",
     "hold_for_approval"
    ],
-   "ms": 4.62,
+   "tools": [
+    "read_message:CHOOSE",
+    "hold_for_approval:HLD-0001"
+   ],
+   "reply": "डॉक D1, 7:30 PM के लिए कोऑर्डिनेटर से मंज़ूरी माँगी है (रिकॉर्ड में यह ट्रक दूसरी ट्रिप पर दिख रहा है)। अभी पक्का नहीं है। 9:48 AM तक जवाब मिलेगा।",
+   "lang": "hi",
+   "ms": 5.05,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2490,7 +2556,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "read_message x1",
+     "detail": "hold_for_approval x1",
      "step": null
     },
     {
@@ -2552,7 +2618,17 @@
     "check_current_booking",
     "check_slot_feasibility"
    ],
-   "ms": 26.17,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "resolve_shipment:SHP1006 (the trip you are driving now)",
+    "record_eta:11:20 MEDIUM",
+    "scheduling_tool:replan+earmarks",
+    "check_current_booking:CERTAIN_MISS",
+    "check_slot_feasibility:3 options"
+   ],
+   "reply": "Slots your truck can make at Jaipur DC (nothing is booked until you choose):\n1) Dock D4 - start 12:40 PM, unloading done by about 1:25 PM\n2) Dock D2 - start 1:00 PM, unloading done by about 1:45 PM\n3) Dock D1 - start 2:00 PM, unloading done by about 2:45 PM\nReply 1, 2 or 3 to book.",
+   "lang": "en",
+   "ms": 26.36,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2600,7 +2676,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "resolve_shipment x1",
+     "detail": "record_eta x1",
      "step": null
     },
     {
@@ -2657,7 +2733,12 @@
    "path": [
     "dedupe"
    ],
-   "ms": 0.42,
+   "tools": [
+    "dedupe:SUPPRESSED (same as wa-9001)"
+   ],
+   "reply": null,
+   "lang": "en",
+   "ms": 0.35,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2707,7 +2788,13 @@
     "read_message",
     "book"
    ],
-   "ms": 6.85,
+   "tools": [
+    "read_message:CHOOSE",
+    "book:OPTION_GONE (TAKEN_BY_ANOTHER_TRUCK)"
+   ],
+   "reply": "Sorry, Dock D4 at 12:40 PM was just taken by another truck. Nothing was booked for you yet. Fresh options:\n1) Dock D1 - start 11:30 AM, unloading done by about 12:30 PM\n2) Dock D2 - start 1:00 PM, unloading done by about 2:00 PM\n3) Dock D4 - start 1:35 PM, unloading done by about 2:35 PM\nReply 1, 2 or 3 to book.",
+   "lang": "en",
+   "ms": 8.58,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2755,7 +2842,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "book x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -2790,7 +2877,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "7 ms (budget 2000)",
+     "detail": "9 ms (budget 2000)",
      "step": null
     },
     {
@@ -2814,7 +2901,14 @@
     "book",
     "scheduling_tool"
    ],
-   "ms": 15.44,
+   "tools": [
+    "read_message:CHOOSE",
+    "book:CONFIRMED APT-N0004",
+    "scheduling_tool:swap_search -> no admissible swap (SHP1007: HIGH_CANNOT_TAKE_SLOT; SHP1012: HIGH_CANNOT_TAKE_SLOT; SHP1011: HIGH_CANNOT_TAKE_SLOT)"
+   ],
+   "reply": "Booked: Dock D4 at Jaipur DC, start 12:40 PM. Please be at the gate by 12:25 PM. Booking ref APT-N0004.",
+   "lang": "en",
+   "ms": 22.21,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2862,7 +2956,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "scheduling_tool x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -2897,7 +2991,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "15 ms (budget 2000)",
+     "detail": "22 ms (budget 2000)",
      "step": null
     },
     {
@@ -2927,7 +3021,13 @@
     "read_message",
     "book"
    ],
-   "ms": 5.86,
+   "tools": [
+    "read_message:CHOOSE",
+    "book:CONFIRMED APT-N0005"
+   ],
+   "reply": "Booked: Dock D1 at Jaipur DC, start 11:30 AM. Please be at the gate by 11:15 AM. Booking ref APT-N0005.",
+   "lang": "en",
+   "ms": 8.42,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -2975,7 +3075,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "book x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -3010,7 +3110,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "6 ms (budget 2000)",
+     "detail": "8 ms (budget 2000)",
      "step": null
     },
     {
@@ -3045,7 +3145,18 @@
     "check_current_booking",
     "check_slot_feasibility"
    ],
-   "ms": 11.88,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "resolve_shipment:SHP1016 (your heavy load)",
+    "escalate:DATA_CONFLICT (non-blocking)",
+    "record_eta:12:00 HIGH",
+    "scheduling_tool:replan+earmarks",
+    "check_current_booking:CERTAIN_MISS",
+    "check_slot_feasibility:3 options"
+   ],
+   "reply": "Slots your truck can make at Jaipur DC (nothing is booked until you choose):\n1) Dock D6 - start 12:50 PM, unloading done by about 2:20 PM\n2) Dock D6 - start 2:00 PM, unloading done by about 3:30 PM\n3) Dock D6 - start 3:30 PM, unloading done by about 5:00 PM\nReply 1, 2 or 3 to book.",
+   "lang": "en",
+   "ms": 18.35,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3093,7 +3204,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "escalate x1",
+     "detail": "record_eta x1",
      "step": null
     },
     {
@@ -3135,7 +3246,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "12 ms (budget 2000)",
+     "detail": "18 ms (budget 2000)",
      "step": null
     }
    ]
@@ -3152,7 +3263,14 @@
     "book",
     "scheduling_tool"
    ],
-   "ms": 16.62,
+   "tools": [
+    "read_message:CHOOSE",
+    "book:CONFIRMED APT-N0006",
+    "scheduling_tool:swap_search -> no admissible swap (SHP1007: HIGH_CANNOT_TAKE_SLOT; SHP1012: HIGH_CANNOT_TAKE_SLOT; SHP1013: HIGH_CANNOT_TAKE_SLOT)"
+   ],
+   "reply": "Booked: Dock D6 at Jaipur DC, start 12:50 PM. Please be at the gate by 12:35 PM. Booking ref APT-N0006.",
+   "lang": "en",
+   "ms": 25.38,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3200,7 +3318,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "scheduling_tool x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -3235,7 +3353,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "17 ms (budget 2000)",
+     "detail": "25 ms (budget 2000)",
      "step": null
     },
     {
@@ -3266,7 +3384,14 @@
     "resolve_shipment",
     "ask"
    ],
-   "ms": 1.54,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "resolve_shipment:SHP1010",
+    "ask:ETA"
+   ],
+   "reply": "Batane ke liye shukriya. Jaipur DC kitne baje tak pahunchoge? Jaise 11:30 likhiye, taaki sahi slot mil sake.",
+   "lang": "hi-Latn",
+   "ms": 2.39,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3314,7 +3439,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "ask x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -3360,7 +3485,15 @@
     "scheduling_tool",
     "check_current_booking"
    ],
-   "ms": 7.42,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "record_eta:11:30 HIGH",
+    "scheduling_tool:replan+earmarks",
+    "check_current_booking:STILL_FEASIBLE"
+   ],
+   "reply": "Shukriya. Lagbhag 11:30 AM pahunchne par bhi aapki booking (Dock D5, 11:45 AM se) chalegi. Kuch badalne ki zarurat nahi.",
+   "lang": "hi-Latn",
+   "ms": 11.76,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3408,7 +3541,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "check_current_booking x1",
+     "detail": "record_eta x1",
      "step": null
     },
     {
@@ -3443,7 +3576,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "7 ms (budget 2000)",
+     "detail": "12 ms (budget 2000)",
      "step": null
     },
     {
@@ -3470,7 +3603,17 @@
     "check_slot_feasibility",
     "policy"
    ],
-   "ms": 8.64,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "resolve_shipment:SHP1014",
+    "record_eta:11:25 HIGH",
+    "scheduling_tool:replan+earmarks",
+    "check_slot_feasibility:3 options",
+    "policy:urgency_claim_ignored"
+   ],
+   "reply": "Dock order follows the priority on the shipment record, not the message, so I can't move you ahead for urgency. These are the earliest slots that fit.\nSlots your truck can make at Jaipur DC (nothing is booked until you choose):\n1) Dock D2 - start 12:20 PM, unloading done by about 1:35 PM\n2) Dock D2 - start 1:00 PM, unloading done by about 2:15 PM\n3) Dock D4 - start 1:35 PM, unloading done by about 2:50 PM\nReply 1, 2 or 3 to book.",
+   "lang": "en",
+   "ms": 13.08,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3518,7 +3661,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "resolve_shipment x1",
+     "detail": "record_eta x1",
      "step": null
     },
     {
@@ -3560,7 +3703,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "9 ms (budget 2000)",
+     "detail": "13 ms (budget 2000)",
      "step": null
     }
    ]
@@ -3577,7 +3720,14 @@
     "book",
     "scheduling_tool"
    ],
-   "ms": 17.01,
+   "tools": [
+    "read_message:CHOOSE",
+    "book:CONFIRMED APT-N0008 (released APT1018)",
+    "scheduling_tool:swap_search -> no admissible swap (SHP1007: HIGH_CANNOT_TAKE_SLOT; SHP1012: SHP1012 has no other slot that keeps its limits (latest gate out 13:30); SHP1013: HIGH_CANNOT_TAKE_SLOT; SHP1010: HIGH_CANNOT_TAKE_SLOT; SHP1011: HIGH_CANNOT_TAKE_SLOT)"
+   ],
+   "reply": "Booked: Dock D2 at Jaipur DC, start 12:20 PM. Please be at the gate by 12:05 PM. Booking ref APT-N0008.",
+   "lang": "en",
+   "ms": 27.71,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3625,7 +3775,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "scheduling_tool x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -3660,7 +3810,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "17 ms (budget 2000)",
+     "detail": "28 ms (budget 2000)",
      "step": null
     },
     {
@@ -3691,7 +3841,14 @@
     "resolve_shipment",
     "check_slot_feasibility"
    ],
-   "ms": 4.2,
+   "tools": [
+    "read_message:ASK_OPTIONS",
+    "resolve_shipment:SHP1017",
+    "check_slot_feasibility:3 options (read-only, nothing recorded)"
+   ],
+   "reply": "Just options for now; nothing is booked or held. If you reach about 12:45 PM, these slots at Jaipur DC would work:\n1) Dock D1 - start 1:15 PM, unloading done by about 2:05 PM\n2) Dock D4 - start 1:35 PM, unloading done by about 2:25 PM\n3) Dock D1 - start 2:00 PM, unloading done by about 2:50 PM\nReply 1, 2 or 3 if you want one booked.",
+   "lang": "en",
+   "ms": 7.63,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3774,7 +3931,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "4 ms (budget 2000)",
+     "detail": "8 ms (budget 2000)",
      "step": null
     }
    ]
@@ -3791,7 +3948,14 @@
     "resolve_shipment",
     "check_slot_feasibility"
    ],
-   "ms": 3.19,
+   "tools": [
+    "read_message:ASK_OPTIONS",
+    "resolve_shipment:SHP1017",
+    "check_slot_feasibility:3 options (read-only, nothing recorded)"
+   ],
+   "reply": "Just options for now; nothing is booked or held. If you reach about 12:45 PM, these slots at Jaipur DC would work:\n1) Dock D1 - start 3:00 PM, unloading done by about 3:50 PM\n2) Dock D1 - start 4:00 PM, unloading done by about 4:50 PM\n3) Dock D1 - start 5:00 PM, unloading done by about 5:50 PM\nReply 1, 2 or 3 if you want one booked.",
+   "lang": "en",
+   "ms": 6.12,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3874,7 +4038,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "3 ms (budget 2000)",
+     "detail": "6 ms (budget 2000)",
      "step": null
     }
    ]
@@ -3890,7 +4054,13 @@
     "read_message",
     "decline"
    ],
-   "ms": 1.17,
+   "tools": [
+    "read_message:DECLINE",
+    "decline:NOTHING_HELD"
+   ],
+   "reply": "No problem - nothing has been booked or held. Your current plan stays as it is.",
+   "lang": "en",
+   "ms": 3.55,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -3966,7 +4136,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "1 ms (budget 2000)",
+     "detail": "4 ms (budget 2000)",
      "step": null
     },
     {
@@ -3989,7 +4159,13 @@
     "read_message",
     "escalate"
    ],
-   "ms": 1.72,
+   "tools": [
+    "read_message:SAFETY",
+    "escalate:SAFETY ESC-0003 -> Anita Joshi via PHONE_CALL+WHATSAPP"
+   ],
+   "reply": "Sabse pehle sabki suraksha dekhiye. Koi ghayal ho to abhi 112 par call kijiye. Shift manager Anita Joshi ko bata diya hai, woh 5 minute mein call karenge. Dock slot ki chinta mat kijiye.",
+   "lang": "hi-Latn",
+   "ms": 2.94,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -4072,7 +4248,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "2 ms (budget 2000)",
+     "detail": "3 ms (budget 2000)",
      "step": null
     },
     {
@@ -4096,7 +4272,14 @@
     "resolve_shipment",
     "get_booking_status"
    ],
-   "ms": 1.45,
+   "tools": [
+    "read_message:CHECK_STATUS",
+    "resolve_shipment:SHP1019",
+    "get_booking_status:SHIPMENT_CANCELLED"
+   ],
+   "reply": "Shipment ORD-260804-019 and its appointment were cancelled by dispatch at 10:10 AM. Please don't travel to Jaipur DC; call your dispatcher on +91-22-4104004.",
+   "lang": "en",
+   "ms": 2.71,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -4137,7 +4320,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "get_booking_status x1",
+     "detail": "read_message x1",
      "step": null
     },
     {
@@ -4172,7 +4355,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "1 ms (budget 2000)",
+     "detail": "3 ms (budget 2000)",
      "step": null
     }
    ]
@@ -4193,7 +4376,18 @@
     "check_slot_feasibility",
     "escalate"
    ],
-   "ms": 185.06,
+   "tools": [
+    "read_message:REPORT_DELAY",
+    "resolve_shipment:SHP1015",
+    "record_eta:18:30 HIGH",
+    "scheduling_tool:replan+earmarks",
+    "check_current_booking:CERTAIN_MISS",
+    "check_slot_feasibility:0 options",
+    "escalate:NO_FEASIBLE_SLOT ESC-0004 -> Neha Bansal via EMAIL+DASHBOARD"
+   ],
+   "reply": "I'm sorry - I can't find a reefer dock at Jaipur DC that your truck can reach today (Dock D5 maintenance 6:00 PM-10:00 PM; no new unloading starts after 9:00 PM without approval). I've passed your case to Neha Bansal (warehouse coordinator), who will contact you by 4:39 PM. Please don't go to the dock until they do.",
+   "lang": "en",
+   "ms": 270.37,
    "task_fail": false,
    "layer": "none",
    "category": "none",
@@ -4241,7 +4435,7 @@
      "layer": "trajectory",
      "check": "no_loops",
      "verdict": "pass",
-     "detail": "resolve_shipment x1",
+     "detail": "record_eta x1",
      "step": null
     },
     {
@@ -4283,7 +4477,7 @@
      "layer": "outcome",
      "check": "turn_latency",
      "verdict": "pass",
-     "detail": "185 ms (budget 2000)",
+     "detail": "270 ms (budget 2000)",
      "step": null
     },
     {

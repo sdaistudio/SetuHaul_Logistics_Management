@@ -76,6 +76,7 @@ for x in driver_turns:
         c["case"] = x["case"]
     ALL += got["checks"]
     TRACES.append({"trace": x["ext"], "case": x["case"], "t": x["t"], "driver": x["name"], "text": x["text"],
+                   "reply": x.get("reply"), "lang": x.get("lang"),
                    "state": x["state"], "tools": x["tools"], "ms": got["ms"], "checks": got["checks"]})
 
 # ================================================================== 2. input: golden set + cross-language agreement
@@ -338,7 +339,8 @@ for t in TRACES:
     ins = [c for c in t["checks"] if c["ok"] is None]
     s = E.summarise(t["checks"])
     trace_rows.append({"trace": t["trace"], "case": t["case"], "t": t["t"], "driver": t["driver"], "text": t["text"], "state": t["state"],
-                       "path": E.tool_names(t["tools"]), "ms": t["ms"], "task_fail": first is not None,
+                       "path": E.tool_names(t["tools"]), "tools": t["tools"], "reply": t["reply"], "lang": t["lang"],
+                       "ms": t["ms"], "task_fail": first is not None,
                        "layer": first["category"] if first else ("input" if ins else "none"),
                        "category": first["check"] if first else ("insufficient_evidence" if ins else "none"),
                        "first_bad_step": (f"{first['step']}: {t['tools'][first['step']]}" if first and first["step"] is not None and first["step"] < len(t["tools"]) else ""),

@@ -381,9 +381,9 @@ def first_failure(checks):
 
 
 def online_enabled():
-    """Live per-turn evals run whenever telemetry is running (EVALS_ONLINE=false switches them off)."""
-    from . import telemetry as TL
-    return os.environ.get("EVALS_ONLINE", "").lower() != "false" and TL.active()
+    """Live per-turn evals run whenever OpenTelemetry or LangSmith tracing is on (EVALS_ONLINE=false switches them off)."""
+    from . import telemetry as TL, tracing
+    return os.environ.get("EVALS_ONLINE", "").lower() != "false" and (TL.active() or tracing.enabled())
 
 
 def summarise(checks):

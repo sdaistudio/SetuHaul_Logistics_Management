@@ -106,6 +106,45 @@ class Oracle(unittest.TestCase):
         self.assertIn("llm_fallback:ERROR TimeoutError", r["tools"])
 
 
+class LangSmith(unittest.TestCase):
+    """Live LangSmith feedback per layer, and the account setup script (dry run: nothing is sent)."""
+
+    def test_feedback_per_layer_on_the_current_run(self):
+        import uuid
+        from unittest import mock
+        from setuhaul import tracing
+        sent = []
+
+        class Client:
+            def create_feedback(self, run_id, key, **kw):
+                sent.append((key, kw.get("score"), kw.get("value")))
+
+        class RT:
+            id, trace_id, metadata, tags, client = uuid.uuid4(), uuid.uuid4(), {}, [], Client()
+        checks = E.trajectory_checks(["read_message:SAFETY", "record_eta:11:00 HIGH"]) + E.input_checks(
+            {"tools": ["read_message:SAFETY"], "lang": "en"})
+        with mock.patch.dict(os.environ, {"LANGSMITH_TRACING": "true"}), \
+                mock.patch("langsmith.run_helpers.get_current_run_tree", return_value=RT()):
+            tracing.record_evals(checks)
+        keys = {k for k, _, _ in sent}
+        self.assertTrue({"eval_input", "eval_trajectory", "eval_pass", "eval_fail"} <= keys, sent)
+        self.assertIn(("eval_fail", 0, "trajectory/safety_first"), sent)
+        self.assertIn(("eval_pass", 0.0, None), sent)
+
+    def test_setup_script_dry_run(self):
+        p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "scripts", "langsmith_setup.py"), "--dry-run"],
+                           capture_output=True, text=True, timeout=300, env={**os.environ, "LANGSMITH_API_KEY": ""})
+        self.assertEqual(p.returncode, 0, p.stderr[-1500:])
+        d = json.load(open(os.path.join(HERE, "out", "langsmith_payload.json")))
+        self.assertEqual(sum(r["name"] == "driver_turn" for r in d["runs"]), 26)
+        self.assertEqual(len(d["datasets"][0]["examples"]), 78)
+        self.assertGreaterEqual(len(d["charts"]), 8)
+        for c in d["charts"][1:]:
+            self.assertIn(c["chart_type"], ("line", "bar", "table", "kpi", "top-k", "pie"))
+            for s in c["series"]:
+                self.assertTrue(s["filters"]["session"])
+
+
 class EndToEnd(unittest.TestCase):
     def test_run_evals(self):
         out = tempfile.mkdtemp()

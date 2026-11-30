@@ -86,6 +86,24 @@ Each check is `pass`, `fail` or `insufficient_evidence` (the trace lacks what th
 
 Live: when telemetry runs, every turn emits `setuhaul.eval.checks` (layer, verdict), puts `setuhaul.eval.<layer>.score` and `setuhaul.eval.failed_layers` on its span, and adds an `eval.fail` span event per failure. Every span carries `setuhaul.eval.category`. `deploy/aws/create_dashboard.sh` builds the CloudWatch dashboard. Scoring never changes a turn: `scenario_run.json` is byte-identical with evals on.
 
+### In LangSmith
+
+`scripts/langsmith_setup.py` puts the same evals into your LangSmith account (run it where LangSmith is reachable, with your own key in the environment):
+
+```
+pip install langsmith==0.15.0 requests
+export LANGSMITH_API_KEY=...                  # LangSmith > Settings > API Keys (never commit it)
+python3 -I scripts/langsmith_setup.py          # --dry-run writes out/langsmith_payload.json and sends nothing
+```
+
+It creates:
+- the project **setuhaul-evals**: every replayed turn as a trace, with each tool step as a child run. Feedback on each trace: `eval_input`, `eval_trajectory`, `eval_decision`, `eval_outcome` (0–1), `eval_pass`, and `eval_fail` for each failed check, with the first bad step and evidence. The fault drills appear as `fault_drill` traces with `eval_dependency`.
+- the project **setuhaul-evals-selftest**: the 14 seeded faults, each with `selftest_caught` feedback.
+- the dataset **setuhaul-input-golden**: 78 labelled messages, plus an **input-reader** experiment scored field by field.
+- a custom dashboard **SetuHaul Evals**: pass rate per layer, failing turns per layer, turns by outcome, latency, failed checks by name, self-test and error rate.
+
+Live: with `LANGSMITH_TRACING=true` and `LANGSMITH_PROJECT=setuhaul-evals`, every real turn gets the same feedback (`tracing.record_evals`), so the dashboard keeps filling in.
+
 ## Production layer (optional)
 
 The engine above runs with the standard library only. The production layer wraps it without changing

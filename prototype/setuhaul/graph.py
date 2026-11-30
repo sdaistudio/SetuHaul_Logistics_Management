@@ -21,7 +21,7 @@ the same nodes in the same order with a plain loop.
 from typing import Any, Optional, TypedDict
 
 from .workflow import Session
-from .tracing import traced, tag_current_run, mask
+from .tracing import traced, tag_current_run, mask, record_evals
 from . import telemetry as TL
 from . import evals as EV
 import time
@@ -114,9 +114,11 @@ def run_turn(con, phone, text, as_of, external_id=None, history=None, llm_fallba
                 if out is not None:
                     break
         TL.record_turn(sp, out, started)
-        if sp is not None and EV.online_enabled():
+        if EV.online_enabled():
             try:
-                TL.record_checks(sp, EV.score_turn(con, out, as_of, (time.perf_counter() - started) * 1000))
+                checks = EV.score_turn(con, out, as_of, (time.perf_counter() - started) * 1000)
+                TL.record_checks(sp, checks)                # OpenTelemetry: metrics, span scores, eval.fail events
+                record_evals(checks)                        # LangSmith: feedback per layer on this run
             except Exception:                              # an eval must never break a driver's turn
                 TL.event("eval.error")
     tag_current_run(out)
