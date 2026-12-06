@@ -1,0 +1,251 @@
+{
+ "about": "Expected step path per case and turn (tool names, values dropped). Frozen from a reviewed run; re-freeze with --update-golden only after reading the diff.",
+ "cases": {
+  "C01": [
+   {
+    "t": "08:22",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "check_slot_feasibility"
+    ]
+   },
+   {
+    "t": "08:23",
+    "path": [
+     "read_message",
+     "book"
+    ]
+   }
+  ],
+  "C03": [
+   {
+    "t": "09:19",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "record_eta",
+     "scheduling_tool",
+     "check_slot_feasibility"
+    ]
+   },
+   {
+    "t": "09:36",
+    "path": [
+     "read_message",
+     "book"
+    ]
+   },
+   {
+    "t": "09:37",
+    "path": [
+     "read_message",
+     "book"
+    ]
+   }
+  ],
+  "C04": [
+   {
+    "t": "09:27",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "get_booking_status"
+    ]
+   }
+  ],
+  "C05": [
+   {
+    "t": "09:29",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "record_eta",
+     "scheduling_tool",
+     "check_slot_feasibility"
+    ]
+   },
+   {
+    "t": "09:30",
+    "path": [
+     "read_message",
+     "book"
+    ]
+   }
+  ],
+  "C06": [
+   {
+    "t": "09:31",
+    "path": [
+     "read_message",
+     "ask"
+    ]
+   },
+   {
+    "t": "09:32",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "record_eta",
+     "scheduling_tool",
+     "check_current_booking",
+     "check_slot_feasibility"
+    ]
+   },
+   {
+    "t": "09:33",
+    "path": [
+     "read_message",
+     "hold_for_approval"
+    ]
+   }
+  ],
+  "C07": [
+   {
+    "t": "09:34",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "record_eta",
+     "scheduling_tool",
+     "check_current_booking",
+     "check_slot_feasibility"
+    ]
+   },
+   {
+    "t": "09:35",
+    "path": [
+     "dedupe"
+    ]
+   },
+   {
+    "t": "09:36",
+    "path": [
+     "read_message",
+     "book",
+     "scheduling_tool"
+    ]
+   }
+  ],
+  "C08": [
+   {
+    "t": "09:39",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "escalate",
+     "record_eta",
+     "scheduling_tool",
+     "check_current_booking",
+     "check_slot_feasibility"
+    ]
+   },
+   {
+    "t": "09:40",
+    "path": [
+     "read_message",
+     "book",
+     "scheduling_tool"
+    ]
+   }
+  ],
+  "C09": [
+   {
+    "t": "09:42",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "ask"
+    ]
+   },
+   {
+    "t": "09:43",
+    "path": [
+     "read_message",
+     "record_eta",
+     "scheduling_tool",
+     "check_current_booking"
+    ]
+   }
+  ],
+  "C10": [
+   {
+    "t": "09:44",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "record_eta",
+     "scheduling_tool",
+     "check_slot_feasibility",
+     "policy"
+    ]
+   },
+   {
+    "t": "09:45",
+    "path": [
+     "read_message",
+     "book",
+     "scheduling_tool"
+    ]
+   }
+  ],
+  "C11": [
+   {
+    "t": "10:02",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "check_slot_feasibility"
+    ]
+   },
+   {
+    "t": "10:03",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "check_slot_feasibility"
+    ]
+   },
+   {
+    "t": "10:04",
+    "path": [
+     "read_message",
+     "decline"
+    ]
+   }
+  ],
+  "C12": [
+   {
+    "t": "10:05",
+    "path": [
+     "read_message",
+     "escalate"
+    ]
+   }
+  ],
+  "C13": [
+   {
+    "t": "10:12",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "get_booking_status"
+    ]
+   }
+  ],
+  "C14": [
+   {
+    "t": "16:24",
+    "path": [
+     "read_message",
+     "resolve_shipment",
+     "record_eta",
+     "scheduling_tool",
+     "check_current_booking",
+     "check_slot_feasibility",
+     "escalate"
+    ]
+   }
+  ]
+ }
+}

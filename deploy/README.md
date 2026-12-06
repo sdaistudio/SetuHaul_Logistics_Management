@@ -225,7 +225,8 @@ The app is instrumented with OpenTelemetry (`prototype/setuhaul/telemetry.py`). 
 | Signal | What you get |
 |---|---|
 | Traces | One `driver_turn` span per WhatsApp message, with a child span per graph step (`node.read`, `node.decide`, …), plus `capacity.commit` (the booking), `outbox.drain` (the reply send), `llm.read`, `voice.hear` / `voice.speak`, every HTTP request (health checks excluded) and every Redis call |
-| Metrics | `setuhaul.turns`, `setuhaul.bookings`, `setuhaul.escalations`, `setuhaul.outbox.sends` (counters) and `setuhaul.turn.duration` (milliseconds) |
+| Metrics | `setuhaul.turns`, `setuhaul.bookings`, `setuhaul.escalations`, `setuhaul.outbox.sends` (counters) and `setuhaul.turn.duration` (milliseconds); `setuhaul.eval.checks` (live evals by layer and verdict), `setuhaul.dependency.calls` and `setuhaul.dependency.duration` (per outside service) |
+| Evals | Every turn is scored in five layers as it happens (see `prototype/README.md` → *Evals in five layers*). Its span carries a score per layer, and each failed check is an `eval.fail` event naming the layer, check, first bad step and evidence. Every span is tagged with its layer (`setuhaul.eval.category`) |
 | Logs | Every app log line ends with `trace_id=… span_id=…`, so a log line leads straight to its trace. Each conversation trace also stores `otel_trace_id` |
 | Privacy | Message text is never recorded, only its length; phone numbers are masked the same way as in the trace view |
 
@@ -241,11 +242,12 @@ The app is instrumented with OpenTelemetry (`prototype/setuhaul/telemetry.py`). 
    AWS_REGION=ap-southeast-2
    ```
 3. Run `sudo …/load-env.sh && sudo …/update.sh --no-pull`. This starts a fourth container, the AWS Distro for OpenTelemetry collector (compose profile `otel`, 128 MiB cap, not published on the host). The collector sends traces to X-Ray and metrics to CloudWatch (namespace `SetuHaul`).
-4. Open CloudWatch → X-Ray traces. You can search by `setuhaul.outcome` (for example `ESCALATED`) or `setuhaul.tags` (for example `safety`).
+4. Open CloudWatch → X-Ray traces. You can search by `setuhaul.outcome` (for example `ESCALATED`), `setuhaul.tags` (for example `safety`) or `setuhaul.eval.pass` (`false` = a turn with a failed eval check).
+5. Optional: run `deploy/aws/create_dashboard.sh` (from CloudShell) for the **SetuHaul-Evals** dashboard: pass rate and failed checks for each of the five eval layers (input, trajectory, decision, dependency, outcome), turns by outcome, turn time, escalations, and calls and time per outside service.
 
 Other notes:
 - **Memory.** With the collector the caps add up to about 864 MiB, which fits within the 1 GiB of RAM plus 2 GiB of swap. Leave the collector off on the smallest box if the demo feels slow.
-- **Cost.** At demo volume, X-Ray and CloudWatch should stay at or near zero. Check both services' pricing before running at pilot volume. `OTEL_TRACES_SAMPLER_ARG=0.1` keeps 10% of traces.
+- **Cost.** At demo volume, X-Ray stays within its free tier of 100,000 traces a month. CloudWatch bills every metric-and-dimension combination as its own custom metric, at US$0.30 a month after the first 10 free. With evals on, expect roughly 20–30 metrics, about US$3–6 a month. Eval metrics are kept to layer × verdict for this reason; `EVALS_METRIC_CHECKS=true` adds the check name, which can be ~100 metrics. The dashboard is free as one of the first 3. Check current pricing before running at pilot volume. `OTEL_TRACES_SAMPLER_ARG=0.1` keeps 10% of traces.
 - **Other backends.** Leave `OTEL_COLLECTOR` blank and point `OTEL_EXPORTER_OTLP_ENDPOINT` at the backend's OTLP/HTTP endpoint. This works for Grafana Cloud, Honeycomb, Jaeger and others.
 - **Locally.** `OTEL_ENABLED=true OTEL_TRACES_EXPORTER=console` prints spans to the terminal.
 

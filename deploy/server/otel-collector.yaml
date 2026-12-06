@@ -20,7 +20,7 @@ processors:
 
 exporters:
   awsxray:
-    indexed_attributes: [setuhaul.outcome, setuhaul.tags]
+    indexed_attributes: [setuhaul.outcome, setuhaul.tags, setuhaul.eval.pass, setuhaul.eval.failed_layers]   # searchable in X-Ray
   awsemf:
     namespace: SetuHaul
     log_group_name: /setuhaul/otel/metrics

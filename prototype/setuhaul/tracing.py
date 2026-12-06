@@ -76,3 +76,36 @@ def tag_current_run(result):
             rt.tags = list(set((rt.tags or []) + tags_for(result)))
     except Exception:
         pass
+
+
+def record_evals(checks):
+    """Live evals on the current LangSmith run: a 0-1 feedback score per layer (eval_input, eval_trajectory,
+    eval_decision, eval_dependency, eval_outcome), eval_pass, and one eval_fail feedback per failed check
+    (comment: first bad step, evidence, expected). Metadata and an eval:pass / eval:fail tag go on the run,
+    so LangSmith dashboards and filters can group by layer. Never raises."""
+    if not enabled() or not checks:
+        return
+    try:
+        from langsmith.run_helpers import get_current_run_tree
+        rt = get_current_run_tree()
+        if rt is None:
+            return
+        by = {}
+        for c in checks:
+            if c["ok"] is not None:
+                b = by.setdefault(c["category"], [0, 0])
+                b[0] += c["ok"] is True
+                b[1] += 1
+        failed = [c for c in checks if c["ok"] is False]
+        scores = {f"eval_{k}": round(p / n, 3) for k, (p, n) in by.items() if n}
+        rt.metadata = {**(rt.metadata or {}), **scores, "eval_failed_layers": sorted({c["category"] for c in failed}),
+                       "eval_insufficient": sum(c["ok"] is None for c in checks)}
+        rt.tags = list(set((rt.tags or []) + ["eval:fail" if failed else "eval:pass"]))
+        client = rt.client
+        for key, sc in list(scores.items()) + [("eval_pass", 0.0 if failed else 1.0)]:
+            client.create_feedback(rt.id, key, score=sc, trace_id=rt.trace_id)
+        for c in failed:
+            client.create_feedback(rt.id, "eval_fail", value=f"{c['category']}/{c['check']}", score=0, trace_id=rt.trace_id,
+                                   comment=mask(f"step {c['step']}: {c['detail']} | expected: {c['expected']}"))
+    except Exception:
+        pass

@@ -1,0 +1,63 @@
+{
+ "about": "Expected end of each case: outcome, whether a person is involved, escalation reason.",
+ "cases": {
+  "C01": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C03": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C04": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C05": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C06": {
+   "outcome": "BOOKED",
+   "human_involved": true
+  },
+  "C07": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C08": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C09": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C10": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C11": {
+   "outcome": "BOOKED",
+   "human_involved": false
+  },
+  "C12": {
+   "outcome": "ESCALATED",
+   "human_involved": true
+  },
+  "C13": {
+   "outcome": "CLOSED",
+   "human_involved": false
+  },
+  "C14": {
+   "outcome": "ESCALATED",
+   "human_involved": true
+  }
+ },
+ "escalations": {
+  "SHP1020": "APPROVAL_NEEDED",
+  "SHP1016": "DATA_CONFLICT",
+  "SAFETY": "SAFETY",
+  "SHP1015": "NO_FEASIBLE_SLOT"
+ }
+}
