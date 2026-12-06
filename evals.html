@@ -3,7 +3,7 @@
 <title>Evals · SetuHaul - Logistic Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261206">
 <style>
 :root{--pass:#0B8A78;--fail:#D9363E;--nev:#C27000}
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
@@ -35,6 +35,16 @@ tr.row{cursor:pointer}
 .sec>h2{font-size:22px;margin-bottom:4px}.sec>p{margin:0 0 14px;color:var(--muted);max-width:900px;font-size:14px}
 code{font-family:var(--mono);font-size:12px;background:var(--panel2);padding:1px 5px;border-radius:5px}
 .tip{position:fixed;pointer-events:none;background:var(--text);color:#fff;font-size:12px;padding:7px 10px;border-radius:8px;z-index:200;opacity:0;transition:opacity .12s;max-width:340px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.charts .card h3{font-size:15px;margin:0 0 2px}.charts .card .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 8px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg.ch{display:block;width:100%;height:auto;overflow:visible}
+svg.ch text{font-family:var(--sans,inherit);font-size:11px;fill:var(--muted)}
+svg.ch text.v{fill:var(--text);font-weight:600}
+svg.ch .hit{fill:transparent}
+svg.ch .hit:hover+rect,svg.ch g.m:hover rect.mk{opacity:.8}
+@media (max-width:1100px){.charts{grid-template-columns:1fr}}
 @media (max-width:1100px){.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
 </style></head><body>
 <main class="wrap">
@@ -43,6 +53,17 @@ code{font-family:var(--mono);font-size:12px;background:var(--panel2);padding:1px
 <div class="meta" id="meta"></div></div>
 
 <div class="tiles" id="tiles"></div>
+
+
+<div class="sec"><h2>At a glance</h2><p>Where the checks land, how well the reader reads, how fast a turn is decided, and whether the evaluators catch planted faults. Hover any bar for its numbers.</p>
+<div class="charts">
+ <div class="card"><h3>Checks by layer</h3><p class="sub">Pass, fail and no-evidence verdicts per layer, offline run</p><div class="lg" id="lg1"></div><div id="c1"></div></div>
+ <div class="card"><h3>Reader accuracy by field (%)</h3><p class="sub">Seen messages vs the held-out set written for this eval</p><div class="lg" id="lg2"></div><div id="c2"></div></div>
+ <div class="card"><h3>Minutes from first message to outcome</h3><p class="sub">Each case of the replayed 4 August morning</p><div class="lg" id="lg3"></div><div id="c3"></div></div>
+ <div class="card"><h3>Time to decide each turn (ms)</h3><p class="sub" id="c4s"></p><div id="c4"></div></div>
+ <div class="card"><h3>Fault drills by outside service</h3><p class="sub">Each drill makes the service fail or lie; the turn must still end safely</p><div class="lg" id="lg5"></div><div id="c5"></div></div>
+ <div class="card"><h3>Evaluator self-test: planted faults caught</h3><p class="sub">Known faults seeded into real traces, by the layer that must catch them</p><div class="lg" id="lg6"></div><div id="c6"></div></div>
+</div></div>
 
 <div class="sec"><h2>Checks by layer</h2><p>Each check, how often it passed, failed or lacked the evidence to grade. <span class="v nev">○ no evidence</span> is an evidence gap in the trace, not proof the agent failed, so it is counted but not scored.</p>
 <div class="card"><table class="t" id="checks"></table></div></div>
@@ -76,7 +97,7 @@ code{font-family:var(--mono);font-size:12px;background:var(--panel2);padding:1px
 <div class="card"><table class="t" id="live"></table></div></div>
 </main>
 <div class="tip" id="tip"></div>
-<script src="data.js"></script><script src="app.js"></script><script src="evals_data.js"></script>
+<script src="data.js?v=20261206"></script><script src="app.js?v=20261206"></script><script src="evals_data.js?v=20261206"></script>
 <script>
 const X=window.EVALS, L=['input','trajectory','decision','dependency','outcome'];
 const Q={input:'Did we read the message right?',trajectory:'Did the agent take an allowed path?',decision:'Was the choice right and safe?',dependency:'Did outside services fail safely?',outcome:'Does the reply match what happened?'};
@@ -164,6 +185,67 @@ $('#self').innerHTML=`<tr><th>Fault</th><th>Layer</th><th>What was seeded</th><t
 
 // live
 $('#live').innerHTML=`<tr><th>Signal</th><th>What it carries</th></tr>`+Object.entries(X.live_metrics).map(([k,v])=>`<tr><td class="mono" style="font-size:12px">${esc(k)}</td><td style="font-size:13px">${esc(v)}</td></tr>`).join('');
+
+
+// ---------------- charts (hand-drawn SVG; hover = data-tip)
+const COL={pass:'#0B8A78',fail:'#D9363E',nev:'#C27000',a:'#2370C8',b:'#DB7E00'};
+const legend=(id,items)=>{$('#'+id).innerHTML=items.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')};
+function hstack(el,rows,keys,{w=520,lab=96,bh=18,gap=12,fmt=v=>v}={}){
+  const max=Math.max(...rows.map(r=>keys.reduce((a,[k])=>a+r[k],0)),1),pw=w-lab-46,h=rows.length*(bh+gap);
+  let g='';rows.forEach((r,i)=>{const y=i*(bh+gap);let x=lab;g+=`<text x="${lab-8}" y="${y+bh/2+4}" text-anchor="end">${esc(r.label)}</text>`;
+    const tot=keys.reduce((a,[k])=>a+r[k],0);
+    keys.forEach(([k,c,l],j)=>{const v=r[k];if(!v)return;const ww=Math.max(v/max*pw-2,1.5);
+      g+=`<rect x="${x}" y="${y}" width="${ww}" height="${bh}" rx="3" fill="${c}" data-tip="${esc(r.label)} · ${l}: <b>${fmt(v)}</b> of ${fmt(tot)}"/>`;x+=ww+2});
+    g+=`<text class="v" x="${x+6}" y="${y+bh/2+4}">${r.note??fmt(tot)}</text>`});
+  el.innerHTML=`<svg class="ch" viewBox="0 0 ${w} ${h}">${g}</svg>`}
+function vbars(el,rows,{w=520,h=200,pad=34,color=()=>COL.a,refs=[],fmt=v=>v,unit=''}={}){
+  const raw=Math.max(...rows.map(r=>r.v),...refs.map(r=>r.v),1)*1.08,mag=10**Math.floor(Math.log10(raw)),
+        max=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw),rp=refs.length?64:8,pw=w-pad-rp,ph=h-40,bw=pw/rows.length;
+  const y=v=>8+ph-(v/max)*ph;let g='';
+  [0,max/2,max].forEach(t=>{g+=`<line x1="${pad}" x2="${w-rp}" y1="${y(t)}" y2="${y(t)}" stroke="#E6E0D3"/><text x="${pad-6}" y="${y(t)+4}" text-anchor="end">${Math.round(t)}</text>`});
+  rows.forEach((r,i)=>{const x=pad+i*bw+bw*.15,bwi=bw*.7,yy=y(r.v);
+    g+=`<rect x="${x}" y="${yy}" width="${bwi}" height="${Math.max(8+ph-yy,1)}" rx="3" fill="${color(r)}" data-tip="${r.tip}"/>`;
+    if(r.show)g+=`<text class="v" x="${x+bwi/2}" y="${yy-5}" text-anchor="middle">${fmt(r.v)}</text>`;
+    if(r.label)g+=`<text x="${x+bwi/2}" y="${h-14}" text-anchor="middle">${esc(r.label)}</text>`});
+  refs.forEach(r=>{g+=`<line x1="${pad}" x2="${w-rp+4}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="#18212F" stroke-dasharray="4 3" stroke-width="1.2"/><text x="${w-rp+8}" y="${y(r.v)+(r.l==='p50'?9:-1)}" class="v">${r.l} ${fmt(r.v)}${unit}</text>`});
+  el.innerHTML=`<svg class="ch" viewBox="0 0 ${w} ${h}">${g}</svg>`}
+function hgroup(el,rows,series,{w=520,lab=96,bh=9,gap=14}={}){
+  const pw=w-lab-46,h=rows.length*(series.length*(bh+2)+gap);let g='';
+  rows.forEach((r,i)=>{const y0=i*(series.length*(bh+2)+gap);g+=`<text x="${lab-8}" y="${y0+series.length*(bh+2)/2+3}" text-anchor="end">${esc(r.label)}</text>`;
+    series.forEach(([k,c,l],j)=>{const v=r[k];const y=y0+j*(bh+2);if(v==null){g+=`<text x="${lab}" y="${y+bh-1}" style="font-size:10px">${l}: not labelled</text>`;return}
+      g+=`<rect x="${lab}" y="${y}" width="${Math.max(v*pw,1.5)}" height="${bh}" rx="2" fill="${c}" data-tip="${esc(r.label)} · ${l}: <b>${pct(v)}</b> (${r[k+'n']})"/>`;
+      if(v<1)g+=`<text class="v" x="${lab+v*pw+5}" y="${y+bh-1}" style="font-size:10px">${pct(v)}</text>`});});
+  el.innerHTML=`<svg class="ch" viewBox="0 0 ${w} ${h}">${g}</svg>`}
+
+// 1 checks by layer
+legend('lg1',[[COL.pass,'✓ pass'],[COL.fail,'✕ fail'],[COL.nev,'○ no evidence']]);
+hstack($('#c1'),L.map(l=>({label:l,pass:X.layers[l].passed,fail:X.layers[l].failed,nev:X.layers[l].insufficient,note:pct(X.layers[l].score)})),
+  [['pass',COL.pass,'pass'],['fail',COL.fail,'fail'],['nev',COL.nev,'no evidence']]);
+// 2 reader accuracy
+legend('lg2',[[COL.a,'Seen ('+S.seen.messages+')'],[COL.b,'Held-out ('+S.held_out.messages+')']]);
+hgroup($('#c2'),F.filter(f=>S.seen.fields[f].total||S.held_out.fields[f].total).map(f=>{const a=S.seen.fields[f],b=S.held_out.fields[f];
+  return {label:f,s:a.total?a.accuracy:null,sn:`${a.correct}/${a.total}`,h:b.total?b.accuracy:null,hn:`${b.correct}/${b.total}`}}),
+  [['s',COL.a,'Seen'],['h',COL.b,'Held-out']]);
+// 3 minutes to outcome
+legend('lg3',[[COL.a,'Settled with no person'],[COL.b,'A person involved']]);
+vbars($('#c3'),X.decision.cases.map(c=>({label:c.case,v:c.minutes,show:true,human:c.human,
+  tip:`${c.case} · <b>${c.minutes} min</b> · ${esc(c.got)}${c.human?' · person involved':''}`})),{color:r=>r.human?COL.b:COL.a});
+// 4 latency
+const lt2=X.outcome.latency_ms;
+$('#c4s').textContent=`Every driver turn, in time order. Budget ${lt2.budget.toFixed(0)} ms; the slowest took ${lt2.max.toFixed(0)} ms.`;
+vbars($('#c4'),X.traces.map(t=>({v:t.ms||0,tip:`${t.case} ${t.t} · <b>${(t.ms||0).toFixed(1)} ms</b> · ${esc(t.state)}`})),
+  {refs:[{v:lt2.p50,l:'p50'},{v:lt2.p95,l:'p95'}],fmt:v=>v.toFixed(0),unit:' ms',color:()=>COL.a});
+// 5 drills
+legend('lg5',[[COL.pass,'✓ handled safely'],[COL.fail,'✕ failed'],[COL.nev,'○ not run']]);
+const deps=[...new Set(X.dependency.drills.map(d=>d.dependency))];
+hstack($('#c5'),deps.map(d=>{const ds=X.dependency.drills.filter(x=>x.dependency===d);
+  return {label:d,pass:ds.filter(x=>x.verdict==='pass').length,fail:ds.filter(x=>x.verdict==='fail').length,nev:ds.filter(x=>x.verdict==='insufficient_evidence').length}}),
+  [['pass',COL.pass,'handled safely'],['fail',COL.fail,'failed'],['nev',COL.nev,'not run']],{lab:118});
+// 6 self-test
+legend('lg6',[[COL.pass,'✓ caught at its own layer'],[COL.fail,'✕ missed']]);
+hstack($('#c6'),L.filter(l=>st.faults.some(f=>f.layer===l)).map(l=>{const fs=st.faults.filter(f=>f.layer===l);
+  return {label:l,pass:fs.filter(f=>f.caught).length,fail:fs.filter(f=>!f.caught).length,note:`${fs.filter(f=>f.caught).length}/${fs.length}`}}),
+  [['pass',COL.pass,'caught'],['fail',COL.fail,'missed']]);
 
 tiles();checks();traces();watchReveal();
 </script></body></html>

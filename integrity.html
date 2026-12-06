@@ -3,7 +3,7 @@
 <title>Integrity · SetuHaul - Logistic Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261206">
 <style>
 .sim{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
 .arena{position:relative;height:520px;border-radius:20px;border:1px solid var(--line);background:radial-gradient(80% 60% at 85% 50%,rgba(219,126,0,.08),transparent),var(--bg2);overflow:hidden}
@@ -72,7 +72,7 @@
   <div class="card rv"><h3>12 integrity tests <span class="chip ok" id="tt">running…</span></h3><div class="tests" id="tests"></div></div>
 </div>
 </main>
-<script src="data.js"></script><script src="app.js"></script>
+<script src="data.js?v=20261206"></script><script src="app.js?v=20261206"></script>
 <script>
 const R=SH.race,W=R.distinct_winners;$('#dw').textContent=W.length;
 const arena=$('#arena');let mode='guard',running=false;

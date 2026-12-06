@@ -3,7 +3,7 @@
 <title>Day Board · SetuHaul - Logistic Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261206">
 <style>
 .ctrlbar{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;padding:16px 20px;margin-bottom:16px}
 .clock{font-family:var(--display);font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1;min-width:190px}
@@ -95,7 +95,7 @@ input[type=range]{width:100%;accent-color:var(--saffron);height:6px}
 
 <div class="card" style="margin-top:16px" id="hbox"><h3>Booking health monitor <span class="chip" id="hstat">waiting for an event</span></h3><div class="health" id="health"><div class="muted" style="font-size:13px">Every dock event or ETA change re-checks all affected bookings. The first run fires after the D3 breakdown at 09:16.</div></div></div>
 </main>
-<script src="data.js"></script><script src="app.js"></script>
+<script src="data.js?v=20261206"></script><script src="app.js?v=20261206"></script>
 <script>
 const X0=360,X1=1320,px=m=>((m-X0)/(X1-X0)*100)+'%';
 const DOCKS=SH.docks.filter(d=>d.facility_id==='FAC-JAI-01');
