@@ -21,7 +21,10 @@ the same nodes in the same order with a plain loop.
 from typing import Any, Optional, TypedDict
 
 from .workflow import Session
-from .tracing import traced, tag_current_run
+from .tracing import traced, tag_current_run, mask, record_evals
+from . import telemetry as TL
+from . import evals as EV
+import time
 
 
 class TurnState(TypedDict, total=False):
@@ -36,7 +39,21 @@ def _node(step):
     return run
 
 
+def _spanned(name, fn):
+    def run(state):
+        with TL.span("node." + name, node=name):
+            out = fn(state)
+            if out.get("result") is not None:
+                TL.annotate(ended_turn=True)
+            return out
+    return run
+
+
 def make_nodes(llm_fallback=None):
+    return [(n, _spanned(n, f)) for n, f in _raw_nodes(llm_fallback)]
+
+
+def _raw_nodes(llm_fallback=None):
     return [
         ("verify", _node(lambda s: s.step_verify())),
         ("dedupe", _node(lambda s: s.step_dedupe())),
@@ -83,17 +100,27 @@ def run_turn(con, phone, text, as_of, external_id=None, history=None, llm_fallba
 
     capture: optional dict; receives the turn's evidence (docks, times, confirmed) so the channel
     layer can guard button titles against exactly what the tools returned. The result is unchanged."""
-    session = Session(con, phone, text, as_of, external_id)
-    state = {"session": session, "history": history or [], "result": None}
-    graph = _graph_for(llm_fallback) if use_langgraph else None
-    if graph is not None:
-        out = graph.invoke(state)["result"]
-    else:
-        out = None
-        for _, fn in make_nodes(llm_fallback):
-            out = fn(state)["result"]
-            if out is not None:
-                break
+    with TL.span("driver_turn", driver=mask(phone or ""), text_len=len(text or ""), langgraph=bool(use_langgraph)) as sp:
+        started = time.perf_counter()
+        session = Session(con, phone, text, as_of, external_id)
+        state = {"session": session, "history": history or [], "result": None}
+        graph = _graph_for(llm_fallback) if use_langgraph else None
+        if graph is not None:
+            out = graph.invoke(state)["result"]
+        else:
+            out = None
+            for _, fn in make_nodes(llm_fallback):
+                out = fn(state)["result"]
+                if out is not None:
+                    break
+        TL.record_turn(sp, out, started)
+        if EV.online_enabled():
+            try:
+                checks = EV.score_turn(con, out, as_of, (time.perf_counter() - started) * 1000)
+                TL.record_checks(sp, checks)                # OpenTelemetry: metrics, span scores, eval.fail events
+                record_evals(checks)                        # LangSmith: feedback per layer on this run
+            except Exception:                              # an eval must never break a driver's turn
+                TL.event("eval.error")
     tag_current_run(out)
     if capture is not None:
         ev = getattr(session, "evidence", {}) or {}

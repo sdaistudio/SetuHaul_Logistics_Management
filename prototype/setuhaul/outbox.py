@@ -21,6 +21,7 @@ A row left in SENDING (crash, timeout, 5xx) is never re-claimed for sending. rec
                                                   several / lookup keeps failing / no lookup -> NEEDS_REVIEW + alarm
 A person resolves NEEDS_REVIEW (console): mark sent with a SID, or release for one more send.
 """
+from . import telemetry as TL
 import json
 import logging
 import random
@@ -106,6 +107,7 @@ def _final_form(con, d, msg, real_now, settings):
     return tmsg, None
 
 
+@TL.traced("outbox.drain")
 def drain(con, channel, settings, clock, limit=20, pace=None):
     """Send everything due. Returns a list of (msg_id, outcome). Safe to call from many workers."""
     out = []
@@ -159,6 +161,9 @@ def drain(con, channel, settings, clock, limit=20, pace=None):
                 _phone_fallback(con, d, real_now, "send " + st.lower())
                 out.append((mid, f"{st}:{res.error_code}"))
         log.info("outbox %s -> %s", mid, out[-1][1])
+    for _mid, outcome in out:
+        TL.count("sends", result=str(outcome).split(":")[0])
+    TL.annotate(sent=len(out))
     return out
 
 

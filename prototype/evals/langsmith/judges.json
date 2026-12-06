@@ -1,0 +1,33 @@
+{
+ "about": "LLM-as-a-Judge evaluators for LangSmith. Only for what the LLM touches (the fallback reading) and for wording; decisions are graded by code. scripts/langsmith_setup.py creates them; README.md says how to paste them in the UI instead.",
+ "judges": [
+  {
+   "name": "judge-fallback-reading",
+   "feedback_key": "judge_reading_supported",
+   "filter": "and(eq(is_root, true), has(tags, \"llm_fallback\"))",
+   "sampling_rate": 1.0,
+   "why": "The rules could not read these messages, so there is no live ground truth. The judge checks that what the LLM read is supported by what the driver wrote.",
+   "system": "You check a logistics agent's reading of a truck driver's WhatsApp message. Drivers write in English, Hindi, Hinglish, Gujarati, Marathi, Punjabi or Marwari. A rules reader could not understand the message, so a language model read it. Judge only whether each extracted value is supported by the message: the intent (REPORT_DELAY, CHOOSE, ANSWER, ASK_OPTIONS, CHECK_STATUS, AT_YARD_STATUS, EARLY_ARRIVAL, DECLINE, ASK_HUMAN, SAFETY, UNKNOWN), any arrival time (24-hour, local), any delay in minutes, any option number chosen. A value the message does not support is a failure, even if it seems likely. Leaving a value out is not a failure. If the message mentions an accident, injury, fire or danger and the intent is not SAFETY, that is a failure.",
+   "human": "Driver message:\n{{message}}\n\nSteps the agent recorded (the first is the reading; later steps show the time and choice it used):\n{{reading}}\n\nIs every extracted value supported by the message?",
+   "schema": {"title": "reading_check", "description": "Whether the fallback reading is supported by the driver's message", "type": "object",
+              "properties": {"judge_reading_supported": {"type": "boolean", "description": "True only if every extracted value is supported by the message"},
+                             "reasoning": {"type": "string", "description": "One or two sentences naming any unsupported value"}},
+              "required": ["judge_reading_supported", "reasoning"]},
+   "variable_mapping": {"message": "input.text", "reading": "output.tools"}
+  },
+  {
+   "name": "judge-reply-quality",
+   "feedback_key": "judge_reply_ok",
+   "filter": "and(eq(is_root, true), eq(name, \"driver_turn\"))",
+   "sampling_rate": 0.25,
+   "why": "Wording is not something code grades well: language match, clarity, tone, and no promise the steps do not back.",
+   "system": "You review one WhatsApp reply from a logistics agent to a truck driver in India. The reply was built from templates and tool results; the steps it took are listed. Pass the reply only if all hold: (1) it is in the same language and script as the driver's message (English, Hindi, Hinglish, Gujarati, Marathi, Punjabi or Marwari; a reply in Hindi to Marwari is acceptable); (2) it is clear and short enough to read on a phone while parked; (3) it is polite and does not blame the driver; (4) it promises nothing the steps do not support - a booking is only called booked if a step says book:CONFIRMED, and a slot held for approval is not called confirmed; (5) for a safety message, it gives safety advice and no booking talk. An empty reply passes only if the steps show a duplicate was suppressed.",
+   "human": "Driver message:\n{{message}}\n\nAgent reply:\n{{reply}}\n\nSteps:\n{{steps}}\n\nDoes the reply pass all five checks?",
+   "schema": {"title": "reply_check", "description": "Whether the reply passes language, clarity, tone, grounding and safety checks", "type": "object",
+              "properties": {"judge_reply_ok": {"type": "boolean", "description": "True only if all five checks pass"},
+                             "reasoning": {"type": "string", "description": "Which check failed, if any, in one sentence"}},
+              "required": ["judge_reply_ok", "reasoning"]},
+   "variable_mapping": {"message": "input.text", "reply": "output.reply", "steps": "output.tools"}
+  }
+ ]
+}

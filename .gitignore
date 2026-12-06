@@ -7,3 +7,4 @@ prototype/out/app_world.db*
 prototype/.venv/
 prototype/out/demo_*.db*
 prototype/out/sim_*.json
+prototype/out/langsmith_payload.json

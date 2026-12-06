@@ -34,6 +34,7 @@ from .graph import run_turn
 from .outbox import enqueue
 from .session_store import normalise_phone
 from .tracing import mask, traced
+from . import telemetry as TL
 
 log = logging.getLogger("setuhaul.inbound")
 STOP_WORDS = {"STOP", "STOPALL", "STOP ALL", "UNSUBSCRIBE", "OPT OUT", "OPTOUT"}
@@ -73,9 +74,18 @@ class ChannelService:
     # ------------------------------------------------------------ slow path (background)
     @traced("whatsapp_turn")
     def process(self, msg):
+        with TL.span("whatsapp.inbound", message_type=msg.type, provider=msg.provider, sender=mask(msg.from_e164 or "")):
+            trace = self._process_message(msg)
+            TL.annotate(trace_id=trace["trace_id"], status=trace.get("status") or "PROCESSED", outbox_count=len(trace["outbox_ids"]))
+            return trace
+
+    def _process_message(self, msg):
         as_of, real = self.clock.now(), self.clock.real_now()
         trace = {"trace_id": uuid.uuid4().hex, "message_sid": msg.message_id, "from": mask(msg.from_e164), "type": msg.type,
                  "provider": msg.provider, "clock_mode": self.clock.mode, "as_of": iso(as_of), "outbox_ids": [], "status": None}
+        otel_id = TL.current_trace_id()
+        if otel_id:
+            trace["otel_trace_id"] = otel_id               # opens the same turn in the tracing backend
         con = self.connect()
         try:
             if self.demo_world:
@@ -298,6 +308,7 @@ class ChannelService:
             self._queue(con, as_of, real, trace, out)
 
     # ------------------------------------------------------------ voice
+    @TL.traced("voice.hear")
     def _hear(self, con, msg, drv, trace):
         """Voice note -> msg.text (msg.type becomes 'text', msg.voice True). False when it cannot be understood.
         The transcript is the driver's message from here on: the same rules, guards and logs as typed text."""
@@ -322,6 +333,7 @@ class ChannelService:
             con.execute("UPDATE wa_inbound SET body=? WHERE message_sid=?", ("[voice] " + text, msg.message_id))
         return True
 
+    @TL.traced("voice.speak")
     def _speak(self, con, to, lang, reply, real, trace):
         """Reply text -> a voice note message, or None (the text reply has already been queued either way)."""
         if not self.s.media_base_url:

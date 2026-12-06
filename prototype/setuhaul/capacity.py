@@ -11,6 +11,7 @@ Every write: BEGIN IMMEDIATE -> idempotency check -> fresh feasibility check ->
 release dead bookings -> retire the old booking -> insert -> DB guards fire ->
 history + outbox + audit -> COMMIT.
 """
+from . import telemetry as TL
 import json, sqlite3
 from . import config as C
 from .clock import ts, iso, add, hhmm, minutes_between
@@ -180,6 +181,17 @@ def _commit_core(con, shipment_id, slot_id, as_of, source, actor, approved=False
 
 
 def commit(con, shipment_id, slot_id, as_of, source="DRIVER_CHAT", actor="workflow", idem_key=None, approved=False):
+    """Book one slot. Safe to retry: the same idem_key returns the first result."""
+    with TL.span("capacity.commit", shipment_id=shipment_id, slot_id=slot_id, source=source, approved=approved):
+        res = _commit(con, shipment_id, slot_id, as_of, source, actor, idem_key, approved)
+        ok = bool(res.get("ok")) if isinstance(res, dict) else False
+        code = "BOOKED" if ok else (res.get("code") if isinstance(res, dict) else None) or "REFUSED"
+        TL.annotate(result=code, appointment_id=(res or {}).get("appointment_id") if isinstance(res, dict) else None)
+        TL.count("bookings", result=code, source=source)
+        return res
+
+
+def _commit(con, shipment_id, slot_id, as_of, source, actor, idem_key, approved):
     """Book one slot. Safe to retry: the same idem_key returns the first result."""
     with write_txn(con):
         prior = _idem_get(con, idem_key)

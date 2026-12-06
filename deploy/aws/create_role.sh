@@ -4,6 +4,7 @@
 #   inline "setuhaul-least-privilege":
 #     ssm:GetParameter(s)(ByPath) on parameter/setuhaul and parameter/setuhaul/* only
 #     s3:PutObject on the backup bucket only
+#     xray:PutTraceSegments/PutTelemetryRecords + logs to /setuhaul/otel/* (used only if OTEL_COLLECTOR=adot)
 # Usage: deploy/aws/create_role.sh [--dry-run]
 . "$(dirname "$0")/common.sh"
 check_aws
@@ -17,13 +18,17 @@ POLICY=$(cat <<JSON
   "Action":["ssm:GetParameter","ssm:GetParameters","ssm:GetParametersByPath"],
   "Resource":["arn:aws:ssm:$REGION:$ACCT:parameter$PARAM_PATH","arn:aws:ssm:$REGION:$ACCT:parameter$PARAM_PATH/*"]},
  {"Sid":"WriteBackups","Effect":"Allow","Action":["s3:PutObject"],
-  "Resource":["arn:aws:s3:::$BUCKET/backups/*"]}
+  "Resource":["arn:aws:s3:::$BUCKET/backups/*"]},
+ {"Sid":"OtelTraces","Effect":"Allow","Action":["xray:PutTraceSegments","xray:PutTelemetryRecords","xray:GetSamplingRules","xray:GetSamplingTargets"],
+  "Resource":"*"},
+ {"Sid":"OtelMetrics","Effect":"Allow","Action":["logs:CreateLogGroup","logs:CreateLogStream","logs:PutLogEvents","logs:DescribeLogStreams"],
+  "Resource":["arn:aws:logs:$REGION:$ACCT:log-group:/setuhaul/otel/*","arn:aws:logs:$REGION:$ACCT:log-group:/setuhaul/otel/*:log-stream:*"]}
 ]}
 JSON
 )
 
 step "IAM role $ROLE_NAME"
-cost "IAM role + instance profile '$ROLE_NAME' (SSM core + read /setuhaul/*, write s3://$BUCKET/backups/)" "US\$0.00/month (IAM is free)"
+cost "IAM role + instance profile '$ROLE_NAME' (SSM core + read /setuhaul/*, write s3://$BUCKET/backups/, optional X-Ray + /setuhaul/otel logs)" "US\$0.00/month (IAM is free)"
 EXISTS="$(ro iam get-role --role-name "$ROLE_NAME" --query Role.RoleName --output text)"
 [ -n "$EXISTS" ] && say "  Role already exists: it will be kept, and its policies refreshed."
 confirm
