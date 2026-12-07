@@ -1,9 +1,9 @@
 /* SetuHaul shared helpers: nav, formatting, lookups, motion */
 (function(){
   const PAGES=[
-    ['index.html','Home'],['brief.html','Brief Coverage'],['flow.html','Flow & Architecture'],['driver.html','Driver Messages'],['coordinator.html','Day Board'],
+    ['index.html','Home'],['brief.html','Brief Coverage'],['flow.html','Flow & Architecture'],['driver.html','Driver Messages'],
     ['handoffs.html','Hand-offs'],['planner.html','Planner'],['insights.html','Data Insights'],
-    ['integrity.html','Integrity'],['mvp2.html','MVP2 · GPS Tower']
+    ['evals.html','Evals & Guardrails'],['mvp2.html','MVP2 · GPS Tower']
   ];
   const LOGO=`<svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#DB7E00"/>
     <path d="M6 26c4-9 10-13 14-13s10 4 14 13" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
@@ -13,7 +13,7 @@
   const here=(location.pathname.split('/').pop()||'index.html');
   const top=document.createElement('header');top.className='topbar';
   top.innerHTML=`<div class="in"><a class="brand" href="index.html">${LOGO}<span><b>SetuHaul</b><small>Logistic Management</small></span></a>
-    <nav class="nav">${PAGES.map(([h,l])=>`<a href="${h}" class="${h===here?'on':''}"><span class="dot"></span>${l}</a>`).join('')}<span class="more"><button class="${['trucks.html','how.html','evals.html'].includes(here)?'on':''}">More ▾</button><span class="mm"><a href="evals.html">Evals</a><a href="trucks.html">Trucks</a><a href="how.html">Inside a turn</a></span></span></nav></div>`;
+    <nav class="nav">${PAGES.map(([h,l])=>`<a href="${h}" class="${h===here?'on':''}"><span class="dot"></span>${l}</a>`).join('')}<span class="more"><button class="${['coordinator.html','integrity.html','trucks.html','how.html'].includes(here)?'on':''}">More ▾</button><span class="mm"><a href="coordinator.html">Day Board</a><a href="integrity.html">Integrity</a><a href="trucks.html">Trucks</a><a href="how.html">Inside a turn</a></span></span></nav></div>`;
   document.body.prepend(top);
   const f=document.createElement('footer');f.className='foot';
   f.innerHTML=`SetuHaul — Logistic Management · Driver-Exception Agent prototype · built from the FDE Academy Mini Project 2 deliverables (snapshot 4 Aug 2026, Jaipur DC). All numbers come from the scenario replay.`;
