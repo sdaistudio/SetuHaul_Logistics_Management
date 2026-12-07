@@ -3,7 +3,7 @@
 <title>Trucks · SetuHaul - Logistic Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261206">
+<link rel="stylesheet" href="styles.css?v=20261207">
 <style>
 .fac{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px;margin-bottom:18px}
 .doors{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -36,7 +36,7 @@ tbody tr{cursor:pointer;animation:fin .4s both}
  <div style="overflow:auto"><table class="t"><thead><tr><th>Shipment</th><th>Priority</th><th>Driver · vehicle</th><th>Customer · load</th><th>Door</th><th>ETA slip</th><th>Status</th><th>Chat</th></tr></thead><tbody id="tb"></tbody></table></div>
 </div>
 </main>
-<script src="data.js?v=20261206"></script><script src="app.js?v=20261206"></script>
+<script src="data.js?v=20261207"></script><script src="app.js?v=20261207"></script>
 <script>
 const doorHtml=f=>SH.docks.filter(d=>d.facility_id===f).map(d=>`<div class="dr ${d.dock_type}"><b>${d.dock_code}</b><small>${d.dock_type.toLowerCase()}<br>${d.max_vehicle_weight_kg/1000} t</small></div>`).join('');
 $('#djai').innerHTML=doorHtml('FAC-JAI-01');$('#dggn').innerHTML=doorHtml('FAC-GGN-01');

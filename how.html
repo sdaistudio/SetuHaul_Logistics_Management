@@ -3,7 +3,7 @@
 <title>How it works · SetuHaul - Logistic Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261206">
+<link rel="stylesheet" href="styles.css?v=20261207">
 <style>
 .sec-t{font-size:clamp(24px,2.8vw,34px);margin:56px 0 8px}
 .sec-p{color:var(--muted);max-width:760px;margin:0 0 20px}
@@ -93,7 +93,7 @@ pre.schema{font-family:var(--mono);font-size:11.5px;background:#141B2A;border:1p
 <tr><td>Humans</td><td>Coordinator console: approve, reject, hand-offs, board</td><td class="mono">app.py /console/*</td><td><a href="handoffs.html" style="color:var(--saffron)">This prototype's Hand-offs page</a></td></tr>
 <tr><td>Cost</td><td colspan="3">One small server (app + SQLite + Redis) ≈ ₹3,000 a month for MVP 1; MVP 2 adds a managed Postgres or MongoDB (about ₹5,000 a month) (see the walkthrough script's cost tables)</td></tr></table></div>
 </main>
-<script src="data.js?v=20261206"></script><script src="app.js?v=20261206"></script>
+<script src="data.js?v=20261207"></script><script src="app.js?v=20261207"></script>
 <script>
 const STEPS=[['Identify','Phone number → driver. Unknown numbers get no reply.',0],['Dedupe','Same message ID, or same text within 10 min → no second reply.',1],['Language','Script share + word list: 7 languages (EN, Hinglish, Hindi, Gujarati, Marathi, Punjabi, Marwari).',0],['Read facts','Regex → intent, ETA, limits, choice, with evidence.',0],['Safety words','Stop all scheduling; page the shift manager.',1],['Which shipment','Evidence ladder; ask only if it cannot decide.',0],['Record','ETA, window, limits; re-plan; refresh earmarks.',0],['Booking still works?','If yes, tell the driver to keep it.',0],['Options or escalate','Up to 3 feasible options, or a full hand-off.',1],['Reply + guard','Catalogue template, output guard, outbox.',0]];
 const MSGS={

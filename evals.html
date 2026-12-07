@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Evals · SetuHaul - Logistic Management</title>
+<title>Evals & Guardrails · SetuHaul - Logistic Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261206">
+<link rel="stylesheet" href="styles.css?v=20261207">
 <style>
 :root{--pass:#0B8A78;--fail:#D9363E;--nev:#C27000}
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
@@ -58,7 +58,7 @@ svg.ch .hit:hover+rect,svg.ch g.m:hover rect.mk{opacity:.8}
 @media (max-width:1100px){.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
 </style></head><body>
 <main class="wrap">
-<div class="page-head"><div><div class="eyebrow">● Evals · five layers</div><h1>Is every turn right, and where does it break?</h1>
+<div class="page-head"><div><div class="eyebrow">● Evals & Guardrails · five layers</div><h1>Is every turn right, and where does it break?</h1>
 <p>Every driver turn is scored in five layers: <b>input</b> (read right?), <b>trajectory</b> (allowed path?), <b>decision</b> (right and safe choice?), <b>dependency</b> (outside services failed safely?) and <b>outcome</b> (does what we told the driver match the database?). Offline runs score the replayed 4 August morning against golden sets. Live turns emit the same checks as OpenTelemetry metrics.</p></div>
 <div class="meta" id="meta"></div></div>
 
@@ -112,7 +112,7 @@ svg.ch .hit:hover+rect,svg.ch g.m:hover rect.mk{opacity:.8}
 <div class="card"><table class="t" id="live"></table></div></div>
 </main>
 <div class="tip" id="tip"></div>
-<script src="data.js?v=20261206"></script><script src="app.js?v=20261206"></script><script src="evals_data.js?v=20261206"></script>
+<script src="data.js?v=20261207"></script><script src="app.js?v=20261207"></script><script src="evals_data.js?v=20261207"></script>
 <script>
 const X=window.EVALS, L=['input','trajectory','decision','dependency','outcome'];
 const Q={input:'Did we read the message right?',trajectory:'Did the agent take an allowed path?',decision:'Was the choice right and safe?',dependency:'Did outside services fail safely?',outcome:'Does the reply match what happened?'};
