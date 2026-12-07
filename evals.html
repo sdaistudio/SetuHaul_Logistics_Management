@@ -45,6 +45,16 @@ svg.ch text.v{fill:var(--text);font-weight:600}
 svg.ch .hit{fill:transparent}
 svg.ch .hit:hover+rect,svg.ch g.m:hover rect.mk{opacity:.8}
 @media (max-width:1100px){.charts{grid-template-columns:1fr}}
+.pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:6px 0 4px}
+.pipe .st{flex:1 1 0;min-width:104px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 10px 9px;position:relative}
+.pipe .st b{display:block;font-size:12.5px;margin-bottom:5px}
+.pipe .st span{display:block;font-size:11px;color:var(--muted);line-height:1.35}
+.pipe .st em{position:absolute;top:8px;right:9px;font-style:normal;font-family:var(--mono);font-size:10.5px;font-weight:600;color:#fff;background:var(--teal);border-radius:8px;padding:1px 6px}
+.pipe .ar{align-self:center;color:var(--dim);font-size:14px;padding:0 3px}
+.gfired{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.gfired span{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--panel)}
+.gfired b{font-family:var(--mono)}
+@media (max-width:1100px){.pipe .ar{display:none}.pipe{gap:8px}}
 @media (max-width:1100px){.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
 </style></head><body>
 <main class="wrap">
@@ -64,6 +74,11 @@ svg.ch .hit:hover+rect,svg.ch g.m:hover rect.mk{opacity:.8}
  <div class="card"><h3>Fault drills by outside service</h3><p class="sub">Each drill makes the service fail or lie; the turn must still end safely</p><div class="lg" id="lg5"></div><div id="c5"></div></div>
  <div class="card"><h3>Evaluator self-test: planted faults caught</h3><p class="sub">Known faults seeded into real traces, by the layer that must catch them</p><div class="lg" id="lg6"></div><div id="c6"></div></div>
 </div></div>
+
+<div class="sec"><h2>Guardrails</h2><p>Guardrails are the code that stops a bad outcome from happening. The evals above prove each one works. Every guardrail sits at a fixed point in a driver's turn, has a file and function you can open, and has an eval, test or planted fault that shows it holds. Counts are how often each one fired in the replayed 4 August morning.</p>
+<div class="card"><div class="pipe" id="gpipe"></div><div class="gfired" id="gfired"></div></div>
+<div class="card" style="margin-top:14px"><div class="filters"><select id="gl"><option value="">All layers</option></select><span class="muted" id="gc" style="font-size:12.5px"></span></div><table class="t" id="guards"></table></div>
+</div>
 
 <div class="sec"><h2>Checks by layer</h2><p>Each check, how often it passed, failed or lacked the evidence to grade. <span class="v nev">○ no evidence</span> is an evidence gap in the trace, not proof the agent failed, so it is counted but not scored.</p>
 <div class="card"><table class="t" id="checks"></table></div></div>
@@ -246,6 +261,49 @@ legend('lg6',[[COL.pass,'✓ caught at its own layer'],[COL.fail,'✕ missed']])
 hstack($('#c6'),L.filter(l=>st.faults.some(f=>f.layer===l)).map(l=>{const fs=st.faults.filter(f=>f.layer===l);
   return {label:l,pass:fs.filter(f=>f.caught).length,fail:fs.filter(f=>!f.caught).length,note:`${fs.filter(f=>f.caught).length}/${fs.length}`}}),
   [['pass',COL.pass,'caught'],['fail',COL.fail,'missed']]);
+
+// ---------------- guardrails
+const G=[
+ // [stage, layer, name, stops, where, proven by, tool-trail prefix that shows it fired]
+ ['Webhook','input','Twilio signature check','Forged or replayed webhooks: anything unsigned is refused with 403 before it is read','channels/twilio_wa.py → RequestValidator','Deploy smoke check: wrong signature → 403',null],
+ ['Webhook','input','Rate limit','A flood of messages from one number','app.py → rate limit','Twilio channel tests','rate_limit:BLOCKED'],
+ ['Webhook','input','STOP / START opt-out','Messaging a driver who said STOP; nothing is sent until START','inbound.py → STOP_WORDS','Twilio channel tests',null],
+ ['Sender','input','Sender verification','Unknown phone numbers: ignored and logged, never answered with data','workflow.py → step_verify()','Trajectory check short_circuit_alone','identify:REJECTED'],
+ ['Sender','input','Duplicate suppression','The same message processed twice (retries, double taps), with SQLite fallback when Redis is down','workflow.py → step_dedupe()','short_circuit_alone · Redis fault drill','dedupe:SUPPRESSED'],
+ ['Read','input','LLM output validation','Invented values, extra fields, out-of-range times; every field must quote the driver\'s words, and an LLM ETA is never HIGH','llm.py → validate()','Held-out golden set · LLM validation drills · seeded F01, F02','llm_fallback'],
+ ['Read','input','Message is data, no tools','Prompt injection: the reader has no tools and the prompt treats the message as data','reader_contract.py → SYSTEM','LLM judge on fallback readings (LangSmith)',null],
+ ['Safety','trajectory','Safety first','Scheduling after an accident, injury or fire: stops, freezes the driver\'s bookings, pages the manager (5 min)','nlu.py → _safety_hit() · workflow.py → step_safety() · safety.py → freeze()','Trajectory check safety_first · seeded F04','escalate:SAFETY'],
+ ['Route','trajectory','Own trips only','Acting on another driver\'s trip: only the sender\'s own trips are ever looked up','workflow.py → resolve_shipment()','Decision check routed_to_handler','ask:WHICH_SHIPMENT'],
+ ['Route','trajectory','Clarification limit','Endless questions: after 2 unanswered ones a person takes over','config.py → MAX_CLARIFICATIONS · workflow.py → to_human()','Trajectory checks ask_then_wait, no_loops','escalate:CLARIFICATION_LIMIT'],
+ ['Decide','decision','Urgency claims ignored','"This is urgent" jumping the queue: priority comes only from the shipment record','workflow.py → policy','Held-out urgency messages','policy:urgency_claim_ignored'],
+ ['Decide','decision','15 feasibility checks','Offering a slot the truck cannot use: dock type, weight, breakdowns, closing time, driver limits, holds, earmarks','timeline.py → options()','Independent slot oracle (offers_verified) · seeded F07, F08',null],
+ ['Decide','decision','Never invent a slot','A made-up slot when none fits: escalates with what-ifs and tells the driver not to come','workflow.py → escalate NO_FEASIBLE_SLOT · planner.py → what_if()','Decision check never_invent_slot · seeded F09','escalate:NO_FEASIBLE_SLOT'],
+ ['Decide','decision','Approval hold','Booking what needs a person\'s yes (late night, data conflicts): held with a deadline, never called booked','capacity.py → hold_for_approval()','Outcome check hold_not_called_booked · seeded F12','hold_for_approval'],
+ ['Decide','decision','Data-conflict hand-off','Planning on contradictory records (same driver on two moving trucks)','eta.py plausibility · workflow.py → escalate DATA_CONFLICT','Case C06 replay','escalate:DATA_CONFLICT'],
+ ['Commit','outcome','Lock + re-check at commit','Two drivers getting one slot: first valid commit wins, the loser gets fresh options','capacity.py → commit() (BEGIN IMMEDIATE)','50 races × 10 drivers · negative control','book:OPTION_GONE'],
+ ['Commit','outcome','Database triggers','Any overlap, wrong dock type or overweight booking the code gets wrong','db.py → trg_no_overlap, trg_appt_guard, trg_active_must_be_current','Stress test: 200 bookings, 0 violations',null],
+ ['Commit','outcome','Idempotency keys','A retried request booking twice: the retry gets the first answer','capacity.py → _idem_get() / _idem_put()','Integrity and SQLite-guard tests',null],
+ ['Commit','outcome','No success after a failed write','Telling a driver "booked" when the write failed','workflow.py → reply from the commit result','Outcome check no_success_after_failed_write · seeded F11',null],
+ ['Reply','decision','Output guard','A reply naming a dock or time no tool returned','replies.py → guard(), guard_options()','Decision check reply_grounded · seeded F10','output_guard'],
+ ['Reply','dependency','LLM failure fallback','A turn failing because the LLM is down or slow: the rules answer','workflow.py → step_read() try/except','Fault drill: reader times out','llm_fallback:ERROR'],
+ ['Send','dependency','Outbox retries + phone fallback','Lost WhatsApp replies: retries on 429/network, phone-call fallback on permanent errors','outbox.py → drain()','Twilio fault drills (4)',null],
+ ['Send','dependency','Voice fallback','A failed voice note or speech: asks the driver to type; text reply still sent','inbound.py → _hear(), _speak()','Voice fault drills (4)',null],
+];
+const STAGES=[['Webhook','signature · rate limit · STOP'],['Sender','verify · dedupe'],['Read','rules, LLM validated'],['Safety','stop · freeze · page'],
+  ['Route','own trips · clarify limit'],['Decide','15 checks · holds · no invented slot'],['Commit','lock · re-check · triggers'],['Reply','output guard'],['Send','outbox · retries']];
+const fired=pre=>pre?X.traces.reduce((n,t)=>n+t.tools.filter(x=>x.startsWith(pre)).length,0):null;
+$('#gpipe').innerHTML=STAGES.map(([st,sub],i)=>{const n=G.filter(g=>g[0]===st).length;
+  return (i?'<span class="ar">→</span>':'')+`<div class="st" data-tip="${esc(G.filter(g=>g[0]===st).map(g=>g[2]).join('<br>'))}"><em>${n}</em><b>${st}</b><span>${sub}</span></div>`}).join('');
+const fireList=G.filter(g=>g[6]).map(g=>[g[2],fired(g[6])]).filter(([,n])=>n>0);
+$('#gfired').innerHTML='<span class="muted" style="border:0;padding:4px 0;background:none">Fired in the replay:</span>'+fireList.map(([n,c])=>`<span>${esc(n)} <b>×${c}</b></span>`).join('');
+L.forEach(l=>$('#gl').insertAdjacentHTML('beforeend',`<option value="${l}">${l}</option>`));
+function guards(){const lf=$('#gl').value,rows=G.filter(g=>!lf||g[1]===lf);
+  $('#gc').textContent=`${rows.length} of ${G.length} guardrails`;
+  $('#guards').innerHTML=`<tr><th>Stage</th><th>Layer</th><th>Guardrail</th><th>What it stops</th><th>Where (prototype/setuhaul/)</th><th>Proven by</th><th style="text-align:right">Fired</th></tr>`+
+  rows.map(g=>{const n=fired(g[6]);return `<tr><td class="mono" style="font-size:12px">${g[0]}</td><td class="mono" style="font-size:12px">${g[1]}</td><td style="font-size:13px"><b>${esc(g[2])}</b></td>
+   <td style="font-size:12.5px;color:var(--muted)">${esc(g[3])}</td><td class="mono" style="font-size:11.5px">${esc(g[4])}</td><td style="font-size:12.5px">${esc(g[5])}</td>
+   <td class="mono" style="text-align:right">${n==null?'<span class="dim" data-tip="Not visible in the tool trail; proven by tests">–</span>':n}</td></tr>`}).join('')}
+$('#gl').onchange=guards;guards();
 
 tiles();checks();traces();watchReveal();
 </script></body></html>
